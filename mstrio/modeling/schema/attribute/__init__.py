@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 from .attribute_form import AttributeForm
 from .relationship import Relationship, RelationshipType
 

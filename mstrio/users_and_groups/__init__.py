@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 from typing import TypeAlias, Union
 
 from .user import User, create_users_from_csv, list_users

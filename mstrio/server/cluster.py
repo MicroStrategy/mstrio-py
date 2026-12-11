@@ -165,7 +165,7 @@ class Cluster:
         metadata = registrations.get_services_metadata(
             connection=self.connection
         ).json()
-        service_type: 'pd.DataFrame' = pd.DataFrame(metadata["serviceTypes"])[
+        service_type: pd.DataFrame = pd.DataFrame(metadata["serviceTypes"])[
             ['displayName', 'name']
         ]
 
@@ -228,7 +228,7 @@ class Cluster:
             for n in s['nodes']
         ]
 
-        tmp_df: 'pd.DataFrame' = pd.DataFrame(tmp)[['service', 'node', 'status']]
+        tmp_df: pd.DataFrame = pd.DataFrame(tmp)[['service', 'node', 'status']]
         tmp_df['status'] = tmp_df['status'].map(
             lambda x: 'Running' if x == "PASSING" else 'Stopped'
         )

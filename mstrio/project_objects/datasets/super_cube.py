@@ -270,12 +270,14 @@ class SuperCube(_Cube, CertifyMixin):
             self.__check_param_str(
                 description, msg="Super cube description should be a string."
             )
+            max_description_length = self.__MAX_DESC_LEN
             self.__check_param_len(
                 description,
-                msg="Super cube description should be <= {} characters.".format(
-                    self.__MAX_DESC_LEN
+                msg=(
+                    "Super cube description should be "
+                    f"<= {max_description_length} characters."
                 ),
-                max_length=self.__MAX_DESC_LEN,
+                max_length=max_description_length,
             )
 
         connection._validate_project_selected()

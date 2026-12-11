@@ -32,9 +32,10 @@ def list_schedules(connection, fields=None, error_msg=None):
                 schedule['event']['id'] = schedule['event'].pop('eventId')
                 event_based_in_list = True
         if event_based_in_list:
-            response.encoding, response._content = 'utf-8', json.dumps(
-                response_json
-            ).encode('utf-8')
+            response.encoding, response._content = (
+                'utf-8',
+                json.dumps(response_json).encode('utf-8'),
+            )
 
     return response
 
@@ -62,9 +63,10 @@ def get_schedule(connection, id, fields=None, error_msg=None):
         response_json = response.json()
         if 'event' in response_json:
             response_json['event']['id'] = response_json['event'].pop('eventId')
-            response.encoding, response._content = 'utf-8', json.dumps(
-                response_json
-            ).encode('utf-8')
+            response.encoding, response._content = (
+                'utf-8',
+                json.dumps(response_json).encode('utf-8'),
+            )
 
     return response
 
@@ -96,9 +98,10 @@ def create_schedule(connection, body, fields=None, error_msg=None):
         response_json = response.json()
         if 'event' in response_json:
             response_json['event']['id'] = response_json['event'].pop('eventId')
-            response.encoding, response._content = 'utf-8', json.dumps(
-                response_json
-            ).encode('utf-8')
+            response.encoding, response._content = (
+                'utf-8',
+                json.dumps(response_json).encode('utf-8'),
+            )
 
     return response
 
@@ -134,9 +137,10 @@ def update_schedule(connection, id, body, fields=None, error_msg=None):
         response_json = response.json()
         if 'event' in response_json:
             response_json['event']['id'] = response_json['event'].pop('eventId')
-        response.encoding, response._content = 'utf-8', json.dumps(
-            response_json
-        ).encode('utf-8')
+        response.encoding, response._content = (
+            'utf-8',
+            json.dumps(response_json).encode('utf-8'),
+        )
 
     return response
 

@@ -2,8 +2,7 @@ from dataclasses import asdict, dataclass
 from enum import Enum, auto
 from typing import TYPE_CHECKING
 
-from humps import camelize, decamelize
-from stringcase import capitalcase
+from humps import decamelize, pascalize
 
 from mstrio.utils.enum_helper import AutoName
 from mstrio.utils.helper import Dictable, delete_none_values, snake_to_camel
@@ -261,7 +260,7 @@ class DynamicVersatileDate(VersatileDate):
                 "Missing field for adjustment of a date in source data."
             )
 
-        cls_name = capitalcase(camelize(key))
+        cls_name = pascalize(key)
         cls_obj = globals()[cls_name]
         adjustment = cls_obj(**value)
 

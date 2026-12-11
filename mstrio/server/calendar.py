@@ -53,7 +53,6 @@ def list_calendars(
 
 @class_version_handler(version='11.3.0700')
 class Calendar(Entity, CopyMixin, DeleteMixin):
-
     _OBJECT_TYPE = ObjectTypes.CALENDAR
     _API_GETTERS = {
         (
@@ -286,8 +285,7 @@ class Calendar(Entity, CopyMixin, DeleteMixin):
         )
         if config.verbose:
             logger.info(
-                f"Successfully created Calendar named: '{name}' with ID:"
-                f" '{new_cal.id}'"
+                f"Successfully created Calendar named: '{name}' with ID: '{new_cal.id}'"
             )
         return new_cal
 

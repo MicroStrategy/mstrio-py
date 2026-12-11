@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 # isort: off
 from .package import (
     Action,

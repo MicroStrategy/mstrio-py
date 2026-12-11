@@ -2,8 +2,7 @@ from mstrio.utils.error_handlers import ErrorHandler
 
 
 @ErrorHandler(
-    err_msg="Error obtaining the list of registered nodes from the Strategy "
-    "deployment."
+    err_msg="Error obtaining the list of registered nodes from the Strategy deployment."
 )
 def get_nodes(connection, error_msg=None):
     """Obtain the list of registered nodes from the Strategy deployment.

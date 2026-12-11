@@ -3,8 +3,11 @@ from enum import Enum
 from typing import TYPE_CHECKING
 
 from mstrio.access_and_security.security_role import SecurityRole  # noqa: F401
-from mstrio.datasources import DatasourceConnection  # noqa: F401
-from mstrio.datasources import DatasourceInstance, DatasourceLogin  # noqa: F401
+from mstrio.datasources import (  # noqa: F401
+    DatasourceConnection,
+    DatasourceInstance,
+    DatasourceLogin,
+)
 from mstrio.datasources.driver import Driver  # noqa: F401
 from mstrio.distribution_services.device.device import Device  # noqa: F401
 from mstrio.distribution_services.event import Event  # noqa: F401
@@ -47,50 +50,50 @@ if TYPE_CHECKING:
 
 
 class TypeObjectMapping(Enum):
-    Filter = ObjectTypes.FILTER  # noqa: F811
-    Report = ObjectTypes.REPORT_DEFINITION  # noqa: F811
-    Metric = ObjectTypes.METRIC  # noqa: F811
-    Folder = ObjectTypes.FOLDER  # noqa: F811
-    Device = ObjectTypes.SUBSCRIPTION_DEVICE  # noqa: F811
-    Attribute = ObjectTypes.ATTRIBUTE  # noqa: F811
-    Fact = ObjectTypes.FACT  # noqa: F811
-    UserHierarchy = ObjectTypes.DIMENSION  # noqa: F811
-    LogicalTable = ObjectTypes.TABLE  # noqa: F811
-    Shortcut = ObjectTypes.SHORTCUT_TYPE  # noqa: F811
-    AttributeForm = ObjectTypes.ATTRIBUTE_FORM  # noqa: F811
-    DatasourceInstance = ObjectTypes.DBROLE  # noqa: F811
-    DatasourceLogin = ObjectTypes.DBLOGIN  # noqa: F811
-    DatasourceConnection = ObjectTypes.DBCONNECTION  # noqa: F811
-    Project = ObjectTypes.PROJECT  # noqa: F811
-    User = ObjectTypes.USER  # noqa: F811
-    UserGroup = ObjectTypes.USERGROUP  # noqa: F811
-    Transmitter = ObjectTypes.SUBSCRIPTION_TRANSMITTER  # noqa: F811
-    SearchObject = ObjectTypes.SEARCH  # noqa: F811
-    Transformation = ObjectTypes.ROLE  # noqa: F811
-    SecurityRole = ObjectTypes.SECURITY_ROLE  # noqa: F811
-    Language = ObjectTypes.LOCALE  # noqa: F811
-    Event = ObjectTypes.SCHEDULE_EVENT  # noqa: F811
-    Schedule = ObjectTypes.SCHEDULE_TRIGGER  # noqa: F811
-    PhysicalTable = ObjectTypes.DBTABLE  # noqa: F811
-    Document = ObjectTypes.DOCUMENT_DEFINITION  # noqa: F811
-    SecurityFilter = ObjectTypes.SECURITY_FILTER  # noqa: F811
-    ContentGroup = ObjectTypes.CONTENT_BUNDLE  # noqa: F811
-    Application = ObjectTypes.APPLICATION  # noqa: F811
-    Driver = ObjectTypes.DRIVER  # noqa: F811
-    Palette = ObjectTypes.PALETTE  # noqa: F811
-    Script = ObjectTypes.SCRIPT  # noqa: F811
+    Filter = ObjectTypes.FILTER
+    Report = ObjectTypes.REPORT_DEFINITION
+    Metric = ObjectTypes.METRIC
+    Folder = ObjectTypes.FOLDER
+    Device = ObjectTypes.SUBSCRIPTION_DEVICE
+    Attribute = ObjectTypes.ATTRIBUTE
+    Fact = ObjectTypes.FACT
+    UserHierarchy = ObjectTypes.DIMENSION
+    LogicalTable = ObjectTypes.TABLE
+    Shortcut = ObjectTypes.SHORTCUT_TYPE
+    AttributeForm = ObjectTypes.ATTRIBUTE_FORM
+    DatasourceInstance = ObjectTypes.DBROLE
+    DatasourceLogin = ObjectTypes.DBLOGIN
+    DatasourceConnection = ObjectTypes.DBCONNECTION
+    Project = ObjectTypes.PROJECT
+    User = ObjectTypes.USER
+    UserGroup = ObjectTypes.USERGROUP
+    Transmitter = ObjectTypes.SUBSCRIPTION_TRANSMITTER
+    SearchObject = ObjectTypes.SEARCH
+    Transformation = ObjectTypes.ROLE
+    SecurityRole = ObjectTypes.SECURITY_ROLE
+    Language = ObjectTypes.LOCALE
+    Event = ObjectTypes.SCHEDULE_EVENT
+    Schedule = ObjectTypes.SCHEDULE_TRIGGER
+    PhysicalTable = ObjectTypes.DBTABLE
+    Document = ObjectTypes.DOCUMENT_DEFINITION
+    SecurityFilter = ObjectTypes.SECURITY_FILTER
+    ContentGroup = ObjectTypes.CONTENT_BUNDLE
+    Application = ObjectTypes.APPLICATION
+    Driver = ObjectTypes.DRIVER
+    Palette = ObjectTypes.PALETTE
+    Script = ObjectTypes.SCRIPT
 
 
 class SubTypeObjectMapping(Enum):
-    Filter = ObjectSubTypes.FILTER  # noqa: F811
-    CustomGroup = ObjectSubTypes.CUSTOM_GROUP  # noqa: F811
-    OlapCube = ObjectSubTypes.OLAP_CUBE  # noqa: F811
-    SuperCube = ObjectSubTypes.SUPER_CUBE  # noqa: F811
-    User = ObjectSubTypes.USER  # noqa: F811
-    UserGroup = ObjectSubTypes.USER_GROUP  # noqa: F811
-    Agent = ObjectSubTypes.DOCUMENT_AGENT  # noqa: F811
-    AgentUniversal = ObjectSubTypes.DOCUMENT_AGENT_UNIVERSAL  # noqa: F811
-    Tenant = ObjectSubTypes.TENANT  # noqa: F811
+    Filter = ObjectSubTypes.FILTER
+    CustomGroup = ObjectSubTypes.CUSTOM_GROUP
+    OlapCube = ObjectSubTypes.OLAP_CUBE
+    SuperCube = ObjectSubTypes.SUPER_CUBE
+    User = ObjectSubTypes.USER
+    UserGroup = ObjectSubTypes.USER_GROUP
+    Agent = ObjectSubTypes.DOCUMENT_AGENT
+    AgentUniversal = ObjectSubTypes.DOCUMENT_AGENT_UNIVERSAL
+    Tenant = ObjectSubTypes.TENANT
 
 
 def __str_to_class(classname):

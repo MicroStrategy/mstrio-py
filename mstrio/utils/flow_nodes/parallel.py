@@ -18,6 +18,7 @@ DEFAULT_PARALLEL_TIMEOUT_SECONDS = 10_800
 
 class ParallelNode(BaseNode):
     type_name = "parallel"
+    provides_failure_reason = True
     control_flow = ControlFlowSpec(
         outcomes=("on_success", "on_fail"),
         child_scopes=(
@@ -34,6 +35,7 @@ class ParallelNode(BaseNode):
         "FlowExecutionAborted",
         "ParallelExecutionContext",
         "PropagatingThread",
+        "UnconfiguredStepError",
         "_current_parallel_context",
         "_join_threads_until",
         "_run_branch",
@@ -51,6 +53,7 @@ def _run_parallel(graph, node, state):
     context = ParallelExecutionContext(
         node["timeout_seconds"],
         parent=_current_parallel_context(),
+        loop_frames=state.loop_frames,
     )
     branches = [
         PropagatingThread(
@@ -124,7 +127,11 @@ def _run_parallel(graph, node, state):
                 )
             if unfinished_branches:
                 raise FlowExecutionAborted(state.last_script_error, errors)
-            raise RuntimeError(state.last_script_error, errors)
+            if any(isinstance(error, UnconfiguredStepError) for error in errors):
+                raise UnconfiguredStepError(state.last_script_error, errors)
+            # In a loop pass the loop handles the failure (retry or its own on_fail).
+            if not state.loop_pass:
+                raise RuntimeError(state.last_script_error, errors)
         return False
 
     log("PARALLEL_POST", node["unique_id"], str(dt.datetime.now(dt.timezone.utc)))
@@ -135,7 +142,7 @@ def _run_parallel(graph, node, state):
 
 def _run_parallel_node(graph, node, state):
     success = _run_parallel(graph, node, state)
-    return node["on_success" if success else "on_fail"]
+    return node["on_success" if success else "on_fail"], success
 """
 
     @classmethod

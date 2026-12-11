@@ -47,6 +47,7 @@ class ContentCache(Cache, ContentCacheMixin):
         connection: 'Connection',
         id: str,
         content_cache_dict: dict | None = None,
+        nodes: list[str] | None = None,
     ) -> None:
         """Initialize the ContentCache object. If content_cache_dict is provided
         no I-Server request will be sent.
@@ -58,18 +59,21 @@ class ContentCache(Cache, ContentCacheMixin):
             content_cache_dict (dict, optional): dictionary with properties of
                 content cache object. If it is provided then cache dictionary
                 will not be retrieved from I-Server.
+            nodes (list[str], optional): names of nodes for the cache's
+                project. If not provided, they are fetched from the cluster.
         """
-        super().__init__(connection, id)
+        super().__init__(connection, id, content_cache_dict)
 
-        self._nodes = ContentCacheMixin.fetch_nodes(self._connection, self._project_id)
+        self._nodes = nodes or ContentCacheMixin.fetch_nodes(
+            self._connection, self._project_id
+        )
         if not content_cache_dict:
             self.fetch()
-        else:
-            self._init_variables(**content_cache_dict)
 
     def _init_variables(self, **kwargs) -> None:
         kwargs = camel_to_snake(kwargs)
         super()._init_variables(**kwargs)
+        self._project_id = kwargs.get('project_id') or self._project_id
         self._status = (
             ContentCacheStatus.from_dict(status)
             if (status := kwargs.get('status'))
@@ -141,21 +145,18 @@ class ContentCache(Cache, ContentCacheMixin):
             'remove/None/None': 'delete',
             'replace/invalid/True': 'invalidate',
         }.get(f'{op}/{status}/{value}')
-        if not self.combined_id and config.verbose:
-            logger.info(
+        if not self.combined_id:
+            msg = (
                 f"Could not perform '{logger_message}' operation on deleted cache "
                 f"with ID '{self.id}'."
             )
             if logger_message == 'load':
-                raise ValueError(
-                    f"Could not perform 'load' operation on deleted cache "
-                    f"with ID '{self.id}'."
-                )
+                raise ValueError(msg)
+            if config.verbose:
+                logger.info(msg)
             return
         if not nodes:
-            nodes = ContentCacheMixin.fetch_nodes(
-                self._connection, self._connection.project_id
-            )
+            nodes = ContentCacheMixin.fetch_nodes(self._connection, self._project_id)
         body = {
             'operationList': [
                 {
@@ -228,7 +229,7 @@ class ContentCache(Cache, ContentCacheMixin):
         result = self.__alter_status(
             op='replace', value=True, status='invalid', nodes=nodes
         )
-        if result.ok:
+        if result and result.ok:
             self.status.invalid = True
             if config.verbose:
                 logger.info(
@@ -239,7 +240,10 @@ class ContentCache(Cache, ContentCacheMixin):
 
     @classmethod
     def from_dict(
-        cls, connection: 'Connection', caches: list[dict]
+        cls,
+        connection: 'Connection',
+        caches: list[dict],
+        nodes: list[str] | None = None,
     ) -> list['ContentCache']:
         """Creates Caches from a provided dictionary.
 
@@ -249,11 +253,13 @@ class ContentCache(Cache, ContentCacheMixin):
                 `connection.Connection()`
             caches (list[dict]): list of dictionaries the Caches will be created
                 from
+            nodes (list[str], optional): names of nodes for the caches'
+                project. If not provided, they are fetched for each cache.
 
         Returns:
             List of Caches created from the provided dictionaries."""
         return [
-            ContentCache(connection, cache_dict['id'], cache_dict)
+            ContentCache(connection, cache_dict['id'], cache_dict, nodes)
             for cache_dict in caches
         ]
 

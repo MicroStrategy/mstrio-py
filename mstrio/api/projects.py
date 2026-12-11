@@ -621,6 +621,42 @@ def delete_project_lock(
     )
 
 
+@ErrorHandler(err_msg="Error getting status message for project with ID {id}")
+def get_project_status_message(
+    connection: 'Connection', id: str, error_msg: str | None = None
+) -> Response:
+    """Get the status message configuration of a project.
+
+    Args:
+        connection (Connection): Strategy REST API connection object
+        id (string): Project ID
+        error_msg (string, optional): Custom Error Message for Error Handling
+
+    Returns:
+        Complete HTTP response object.
+    """
+    return connection.get(endpoint=f'/api/projects/{id}/statusMessage')
+
+
+@ErrorHandler(err_msg="Error updating status message for project with ID {id}")
+def update_project_status_message(
+    connection: 'Connection', id: str, body: dict, error_msg: str | None = None
+) -> Response:
+    """Update the status message configuration of a project. Only the fields
+    provided in the body are modified.
+
+    Args:
+        connection (Connection): Strategy REST API connection object
+        id (string): Project ID
+        body (dict): JSON-formatted data used to update the status message
+        error_msg (string, optional): Custom Error Message for Error Handling
+
+    Returns:
+        Complete HTTP response object.
+    """
+    return connection.patch(endpoint=f'/api/projects/{id}/statusMessage', json=body)
+
+
 @ErrorHandler(err_msg="Error updating project with ID {id}")
 def update_project(
     connection: 'Connection',
@@ -980,7 +1016,7 @@ def get_web_preferences_current_user_per_project(
         Complete HTTP response object.
     """
     return connection.get(
-        endpoint=f'/api/preferences/webpreferences/currentuser' f'/project/{project_id}'
+        endpoint=f'/api/preferences/webpreferences/currentuser/project/{project_id}'
     )
 
 
@@ -1007,8 +1043,7 @@ def set_web_preferences_current_user_per_project(
         Complete HTTP response object.
     """
     return connection.patch(
-        endpoint=f'/api/preferences/webpreferences/currentuser'
-        f'/project/{project_id}',
+        endpoint=f'/api/preferences/webpreferences/currentuser/project/{project_id}',
         json=body,
     )
 
@@ -1079,8 +1114,7 @@ def get_web_preferences_user_project(
         Complete HTTP response object.
     """
     return connection.get(
-        endpoint=f'/api/preferences/webpreferences/user/{user_id}'
-        f'/project/{project_id}'
+        endpoint=f'/api/preferences/webpreferences/user/{user_id}/project/{project_id}'
     )
 
 
@@ -1109,8 +1143,7 @@ def set_web_preferences_user_project(
         Complete HTTP response object.
     """
     return connection.patch(
-        endpoint=f'/api/preferences/webpreferences/user/{user_id}'
-        f'/project/{project_id}',
+        endpoint=f'/api/preferences/webpreferences/user/{user_id}/project/{project_id}',
         json=body,
     )
 

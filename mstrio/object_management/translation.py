@@ -554,7 +554,7 @@ class Translation(Dictable):
             project_name,
             assert_id_exists=False,
         )
-        df = pd.read_csv(file_path, na_filter=False, sep=separator)
+        df = pd.read_csv(file_path, dtype=str, na_filter=False, sep=separator)
 
         Translation._implement_changes_from_dataframe(
             connection=connection,

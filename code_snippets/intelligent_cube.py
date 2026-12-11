@@ -118,10 +118,10 @@ metrics = [METRIC, NEW_METRIC]
 new_olap_cube_from_attributes_and_metrics.update(attributes=attributes, metrics=metrics)
 new_olap_cube.update(attributes=attributes, metrics=metrics)
 
-# Please note that if AttributeTempateUnit.forms are empty and equals to None
+# Please note that if AttributeTemplateUnit.forms are empty and equals to None
 # default attribute forms will be used to create OLAP cube and string indicating that
 # will be returned instead of forms from method OlapCube.list_attribute_forms().
-# Also if AttributeTempateUnit.forms are specified, OlapCube.to_dataframe() will
+# Also if AttributeTemplateUnit.forms are specified, OlapCube.to_dataframe() will
 # return corresponding to selected attribute forms. To add new form for an attribute
 # in OLAP Cube and to see reflected changes in generated dataframe use OlapCube.alter
 # with modified template with newly added form.

@@ -19,6 +19,7 @@ For example, a condition checking that a variable is not empty::
       name: flow_var.actual
 """
 
+from contextlib import suppress
 from math import isfinite
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -57,11 +58,8 @@ ORDERING_COMPARISON_OPERATORS = {
 
 def parse_numeric_comparison_constant(value: Any, side: str) -> int | float:
     if isinstance(value, str):
-        try:
+        with suppress(OverflowError):
             value = try_str_to_num(value)
-        except OverflowError:
-            # Let the validation below report the value as non-numeric.
-            pass
 
     if type(value) is int or (type(value) is float and isfinite(value)):
         return value
@@ -72,7 +70,11 @@ def parse_numeric_comparison_constant(value: Any, side: str) -> int | float:
     )
 
 
-def validate_comparison_operand_entry(entry: Any, side: str) -> None:
+def validate_comparison_operand_entry(
+    entry: Any,
+    side: str,
+    context: ValidationContext | None = None,
+) -> None:
     if not isinstance(entry, dict) or "type" not in entry:
         raise InvalidInput(f"Comparison Condition `{side}` should be a typed operand.")
 
@@ -82,7 +84,7 @@ def validate_comparison_operand_entry(entry: Any, side: str) -> None:
                 raise InvalidInput(
                     f"Comparison Condition variable `{side}` should contain `name`."
                 )
-            validate_variable_reference(entry["name"])
+            validate_variable_reference(entry["name"], context)
         case "constant":
             if "value" not in entry:
                 raise InvalidInput(
@@ -134,7 +136,10 @@ def validate_weekday_condition_entry(entry: Any) -> None:
         raise InvalidInput(f"Weekday Condition has invalid IANA timezone: {timezone}.")
 
 
-def validate_comparison_condition_entry(entry: Any) -> None:
+def validate_comparison_condition_entry(
+    entry: Any,
+    context: ValidationContext | None = None,
+) -> None:
     required_keys = (
         ("operator", "left")
         if entry.get("operator") == "empty"
@@ -153,10 +158,10 @@ def validate_comparison_condition_entry(entry: Any) -> None:
     if "invert" in entry and type(entry["invert"]) is not bool:
         raise InvalidInput("Comparison Condition `invert` should be a boolean.")
 
-    validate_comparison_operand_entry(entry["left"], "left")
+    validate_comparison_operand_entry(entry["left"], "left", context)
     if operator == "empty":
         return
-    validate_comparison_operand_entry(entry["right"], "right")
+    validate_comparison_operand_entry(entry["right"], "right", context)
 
     if operator in ORDERING_COMPARISON_OPERATORS:
         for side in ("left", "right"):
@@ -165,7 +170,10 @@ def validate_comparison_condition_entry(entry: Any) -> None:
                 parse_numeric_comparison_constant(operand["value"], side)
 
 
-def validate_condition_entry(entry: Any) -> None:
+def validate_condition_entry(
+    entry: Any,
+    context: ValidationContext | None = None,
+) -> None:
     if not isinstance(entry, dict) or "type" not in entry:
         raise InvalidInput("Decision Entry `condition` should be a typed dictionary.")
 
@@ -173,7 +181,7 @@ def validate_condition_entry(entry: Any) -> None:
         case "weekday":
             validate_weekday_condition_entry(entry)
         case "comparison":
-            validate_comparison_condition_entry(entry)
+            validate_comparison_condition_entry(entry, context)
         case other:
             raise InvalidInput(f"Unsupported Decision Condition type: '{other}'.")
 
@@ -261,17 +269,17 @@ def _contains_comparison_value(container, item):
     return str(item) in _string_comparison_value(container, "left")
 
 
-def _resolve_condition_operand(operand):
+def _resolve_condition_operand(operand, state=None):
     if operand[0] == "constant":
         return operand[1]
 
-    value = _resolve_reference(operand[1])
+    value = _resolve_reference(operand[1], state)
     if value is _MISSING:
         raise KeyError(operand[1][1])
     return value
 
 
-def _condition_callable(condition):
+def _condition_callable(condition, state=None):
     condition_type = condition[0]
     if condition_type == "weekday":
         timezone = condition[2]
@@ -285,14 +293,14 @@ def _condition_callable(condition):
     operator_name, left, right, invert = condition[1:]
 
     def evaluate_comparison():
-        left_value = _resolve_condition_operand(left)
+        left_value = _resolve_condition_operand(left, state)
         if operator_name == "empty":
             return left_value is None or (
                 isinstance(left_value, (str, list, tuple, set, dict))
                 and len(left_value) == 0
             )
 
-        right_value = _resolve_condition_operand(right)
+        right_value = _resolve_condition_operand(right, state)
         parse_numeric = operator_name in {
             "greater_than",
             "greater_than_or_equal",
@@ -337,10 +345,10 @@ def _condition_callable(condition):
     runtime_source_text = r"""
 def _run_decision_node(graph, node, state):
     success = _evaluate_condition(
-        _condition_callable(node["condition"]),
+        _condition_callable(node["condition"], state),
         node["unique_id"],
     )
-    return node["on_success" if success else "on_fail"]
+    return node["on_success" if success else "on_fail"], success
 """
 
     @classmethod
@@ -352,7 +360,7 @@ def _run_decision_node(graph, node, state):
     ) -> None:
         if "condition" not in entry:
             raise InvalidInput("Decision Entry should contain `condition`.")
-        validate_condition_entry(entry["condition"])
+        validate_condition_entry(entry["condition"], _context)
 
     @classmethod
     def compile(

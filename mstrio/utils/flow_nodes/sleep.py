@@ -13,7 +13,7 @@ def _run_sleep_node(graph, node, state):
     log("SLEEP_PRE", node["unique_id"], str(dt.datetime.now(dt.timezone.utc)))
     _flow_sleep(node["duration"])
     log("SLEEP_POST", node["unique_id"], str(dt.datetime.now(dt.timezone.utc)))
-    return node["next"]
+    return node["next"], True
 """
 
     @classmethod

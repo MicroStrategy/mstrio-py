@@ -2,7 +2,7 @@ import logging
 from dataclasses import dataclass
 from enum import auto
 
-from stringcase import snakecase
+from humps import decamelize
 
 from mstrio import config
 from mstrio.connection import Connection
@@ -302,7 +302,7 @@ class DataLanguageSettings(Dictable):
                 {
                     'op': 'replace',
                     'path': f'/data/languages/{language.id}/{path}',
-                    'value': getattr(language, snakecase(path)),
+                    'value': getattr(language, decamelize(path)),
                 }
             )
 
@@ -394,14 +394,14 @@ class DataLanguageSettings(Dictable):
         language_id = (
             language.id if isinstance(language, DataLocalizationLanguage) else language
         )
-        valid_langauge_ids = _get_valid_language_ids(
+        valid_language_ids = _get_valid_language_ids(
             connection=self._connection,
             project_id=self._project_id,
             operation='alter',
             path='data',
         )
 
-        if language_id not in valid_langauge_ids:
+        if language_id not in valid_language_ids:
             raise ValueError(f"There is no language with the given ID: {language_id}.")
 
         response = update_default_language(

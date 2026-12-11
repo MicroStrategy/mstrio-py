@@ -26,7 +26,7 @@ from mstrio.utils.resolvers import get_project_id_from_params_set
 
 if TYPE_CHECKING:
     from urllib3 import disable_warnings
-    from urllib3.exceptions import (  # NOQA F401 (imports for ease of access)
+    from urllib3.exceptions import (
         ConnectTimeoutError,
         InsecureRequestWarning,
         ReadTimeoutError,
@@ -541,8 +541,7 @@ class Connection:
 
             if config.verbose:
                 logger.info(
-                    'Connection to Strategy Intelligence Server has been '
-                    'established.'
+                    'Connection to Strategy Intelligence Server has been established.'
                 )
 
     renew = connect
@@ -560,8 +559,7 @@ class Connection:
             self._fetch_session_info()
             if config.verbose:
                 logger.info(
-                    'Connection with Strategy Intelligence Server has been '
-                    'delegated.'
+                    'Connection with Strategy Intelligence Server has been delegated.'
                 )
         else:
             logger.warning(

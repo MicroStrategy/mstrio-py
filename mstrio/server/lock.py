@@ -1,9 +1,10 @@
 from abc import ABCMeta
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from enum import auto
 from logging import getLogger
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING
 from uuid import uuid4
 from xml.etree import ElementTree as XMLETree
 

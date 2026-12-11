@@ -4,7 +4,9 @@ import math
 import os
 import re
 import time
+import types
 import warnings
+from ast import literal_eval
 from collections.abc import Callable
 from copy import deepcopy
 from datetime import datetime
@@ -13,7 +15,7 @@ from functools import reduce, wraps
 from json.decoder import JSONDecodeError
 from pprint import pformat
 from time import sleep
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, Union, get_args, get_origin
 
 import humps
 from requests import Response
@@ -38,10 +40,10 @@ from mstrio.utils.time_helper import (
 if TYPE_CHECKING:
     from mstrio.connection import Connection
     from mstrio.modeling.expression import Expression
-    from mstrio.object_management import SearchPattern  # noqa: F401
+    from mstrio.object_management import SearchPattern
     from mstrio.project_objects.datasets import OlapCube, SuperCube
     from mstrio.server import Project
-    from mstrio.types import ObjectTypes  # noqa: F401
+    from mstrio.types import ObjectTypes
     from mstrio.users_and_groups import User
     from mstrio.utils.entity import EntityBase
 
@@ -128,6 +130,80 @@ def get_default_args_from_func(func: Callable[[Any], Any]):
         for k, v in signature.parameters.items()
         if v.default is not inspect.Parameter.empty
     }
+
+
+def parse_text_value(text: str, annotation: Any) -> Any:
+    """Convert text (e.g. a CSV cell) to a value of the type described by
+    a type annotation.
+
+    Text is returned unchanged if the annotation accepts `str` or is not
+    a supported type. Otherwise, empty text is converted to `None`, booleans
+    accept only 'true' or 'false' (case-insensitive) and lists accept
+    a Python list literal or comma-separated items.
+
+    Args:
+        text (str): text to convert
+        annotation (Any): type annotation, e.g. `bool | None`
+
+    Returns:
+        Converted value.
+
+    Raises:
+        ValueError: if the text cannot be converted to the annotated type.
+    """
+    if get_origin(annotation) in (Union, types.UnionType):
+        accepted = get_args(annotation)
+    else:
+        accepted = (annotation,)
+    accepted = {get_origin(item) or item for item in accepted}
+
+    if str in accepted or not accepted & {bool, int, list}:
+        return text
+    if not text.strip():
+        return None
+    text = text.strip()
+    if bool in accepted:
+        if text.lower() not in ('true', 'false'):
+            raise ValueError(f"Invalid boolean value: {text!r}.")
+        return text.lower() == 'true'
+    if int in accepted:
+        return int(text)
+    if text.startswith('['):
+        value = literal_eval(text)
+        if not isinstance(value, list):
+            raise ValueError(f"Invalid list value: {text!r}.")
+        return value
+    return [item.strip() for item in text.split(',') if item.strip()]
+
+
+def parse_text_fields(data: dict[str, str], annotations: dict[str, Any]) -> dict:
+    """Convert text values (e.g. a CSV row) according to type annotations.
+
+    Fields without annotation are left unchanged. Empty values of non-text
+    fields are removed, so that defaults can be applied.
+
+    Args:
+        data (dict[str, str]): field names and their text values
+        annotations (dict[str, Any]): field names and their type annotations
+
+    Returns:
+        Dictionary with converted values.
+
+    Raises:
+        ValueError: if any value cannot be converted to the annotated type.
+    """
+    result = {}
+    for key, text in data.items():
+        if key not in annotations or not isinstance(text, str):
+            result[key] = text
+            continue
+        try:
+            value = parse_text_value(text, annotations[key])
+        except (ValueError, SyntaxError) as err:
+            raise ValueError(f"Invalid value for '{key}': {err}") from err
+        if value is not None:
+            result[key] = value
+    return result
 
 
 def normalize_enum_list(
@@ -482,9 +558,9 @@ def get_total_count_of_objects(
             "Cannot get total count of objects from this response."
         )
         v = source.headers.get(HEADER_KEY)
-        assert isinstance(v, int) or (
-            isinstance(v, str) and v.isnumeric()
-        ), f"Expected '{HEADER_KEY}' header to be numerical, got {v}."
+        assert isinstance(v, int) or (isinstance(v, str) and v.isnumeric()), (
+            f"Expected '{HEADER_KEY}' header to be numerical, got {v}."
+        )
         return int(v)
 
     if callable(source):

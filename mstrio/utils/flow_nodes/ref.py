@@ -20,7 +20,7 @@ class RefNode(BaseNode):
     runtime_handler_name = "_run_ref_node"
     runtime_source_text = r"""
 def _run_ref_node(graph, node, state):
-    return node["target"]
+    return node["target"], True
 """
 
     @classmethod

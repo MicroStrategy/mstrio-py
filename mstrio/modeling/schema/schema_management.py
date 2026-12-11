@@ -114,7 +114,7 @@ class SchemaTaskError(Dictable):
     """Representation of properties used to report an error related to schema
     task."""
 
-    def __init__(
+    def __init__(  # noqa: B042 (not an Exception, only named like one)
         self, code: str, message: str, additional_properties: dict | None = None
     ):
         """Initialize task error.

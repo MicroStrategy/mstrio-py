@@ -158,7 +158,7 @@ class Fact(Entity, CopyMixin, DeleteMixin, MoveMixin):
             reference is embedded within this object. Alternatively if this
             object is itself embedded, then it means that the target object is
             embedded in the same container as this object
-        data_type: dataype that the engine should use to store a intermediate
+        data_type: data type that the engine should use to store a intermediate
             values for this fact, `DataType` object
         expressions: Array with a member object for each separately defined
             expression currently in use by a fact. Often a fact expression takes

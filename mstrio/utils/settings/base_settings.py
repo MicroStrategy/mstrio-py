@@ -3,7 +3,6 @@ import logging
 from abc import ABCMeta, abstractmethod
 from pprint import pprint
 from sys import version_info
-from typing import Any
 
 from pandas import DataFrame, Series
 
@@ -139,19 +138,33 @@ class BaseSettings(metaclass=ABCMeta):
         """
         PickleSettingsIO.to_file(file=name, settings_obj=self)
 
-    def import_from(self, file: str) -> None:
+    def import_from(self, file: str, strict: bool = True) -> None:
         """Import project settings from a 'csv', 'json' or 'pickle' file.
 
         Args:
             file (str): Path to the file with supported extension type name.
                 Ex: "<path>/file.csv"
+            strict (bool, optional): If True (default), settings not supported
+                by the target are reported as invalid and nothing is imported.
+                If False, unsupported settings are skipped with a warning and
+                the remaining settings are imported. Invalid values of
+                supported settings always raise an error.
         """
         # Extract settings from supported file
         serializer = SettingsSerializerFactory().get_serializer(file)
         settings_dict = serializer.from_file(file, self)
+        unsupported = [key for key in settings_dict if key not in self._CONFIG]
+        if unsupported and not strict:
+            helper.exception_handler(
+                f"Skipping settings not supported by the target: {unsupported}",
+                exception_type=Warning,
+            )
+            for key in unsupported:
+                del settings_dict[key]
 
         # Try to validate settings by fetching settings from I-Server
-        self._validate_settings(settings_dict)
+        if settings_dict or strict:
+            self._validate_settings(settings_dict)
 
         # If no Exception was raised, assign the settings to the object
         for setting, value in settings_dict.items():
@@ -232,7 +245,10 @@ class BaseSettings(metaclass=ABCMeta):
 
         for setting, value in settings.items():
             if setting not in self._CONFIG.keys():
-                msg = f"Setting '{setting}' is not supported."
+                msg = (
+                    f"Setting '{setting}' is not supported. "
+                    "Use `strict=False` to skip unsupported settings."
+                )
                 helper.exception_handler(msg, bad_setting)
                 bad_settings_keys.append((setting, value))
             else:
@@ -272,19 +288,6 @@ class BaseSettings(metaclass=ABCMeta):
         settings = from_rest_format(settings)
         settings = convert_settings_to_mega_byte(settings, self._CONVERSION_MAP)
         return settings
-
-    def _cast_type_from_obj(self, setting: str, value: Any) -> Any:
-        setting_obj = getattr(self, setting, None)
-        processed_value = None
-
-        if setting_obj and not isinstance(setting_obj, DeprecatedSetting):
-            try:
-                processed_value = setting_obj.type(value)
-            except ValueError:
-                processed_value = value
-        else:
-            processed_value = value
-        return processed_value
 
     def _configure_settings(self):
         """Sets up the settings object to allow for verification of

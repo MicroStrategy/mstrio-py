@@ -3,13 +3,13 @@ import json
 import logging
 import pickle
 from abc import ABCMeta, abstractclassmethod
-from ast import literal_eval
 from typing import TYPE_CHECKING
 
 from mstrio import config
 from mstrio.helpers import VersionException
 from mstrio.utils import helper
 
+from .setting_types import SettingValue
 from .settings_helper import convert_settings_to_mega_byte
 
 if TYPE_CHECKING:
@@ -248,19 +248,10 @@ class CSVSettingsIO(SettingsIO):
         for setting, value in settings.items():
             if setting == 'Name':  # skip header line
                 continue
-            value_lower = value.lower()
-            if value_lower == 'false':
-                processed_value = False
-            elif value_lower == 'true':
-                processed_value = True
-            elif value.startswith('['):
-                processed_value = literal_eval(value)
-            elif not bool(value and value.strip()):
-                processed_value = value
-            else:
-                processed_value = settings_obj._cast_type_from_obj(setting, value)
-
-            processed_settings.update({setting: processed_value})
+            setting_obj = getattr(settings_obj, setting, None)
+            if isinstance(setting_obj, SettingValue):
+                value = setting_obj.parse_text(value)
+            processed_settings[setting] = value
 
         # convert memory units for v1 Server settings
         if version == "1" and settings_type == "allServerSettings":

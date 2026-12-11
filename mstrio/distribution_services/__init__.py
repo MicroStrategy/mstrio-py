@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 from .device import *
 from .event import Event, list_events
 from .schedule import *

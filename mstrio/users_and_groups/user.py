@@ -364,7 +364,7 @@ class User(Entity, TrusteeACLMixin, RelatedSubscriptionMixin, TenantMixin):
         self.ldapdn = kwargs.get("ldapdn")
         self.trust_id = kwargs.get("trust_id")
         self.default_email_address: str | None = kwargs.get("default_email_address")
-        self.email_device: 'Device | None' = kwargs.get("email_device")
+        self.email_device: Device | None = kwargs.get("email_device")
         self._initials = kwargs.get("initials")
         self._addresses = kwargs.get("addresses")
         self._memberships = kwargs.get("memberships")
@@ -539,11 +539,17 @@ class User(Entity, TrusteeACLMixin, RelatedSubscriptionMixin, TenantMixin):
     ) -> list["User"]:
         func = cls.create
         args = helper.get_args_from_func(func)
-        df = read_csv(csv_file, na_filter=False, usecols=lambda x: x in args)
+        df = read_csv(csv_file, dtype=str, na_filter=False, usecols=lambda x: x in args)
         user_list = []
-        all_param_value_dict = df.to_dict('records')
-
-        for param_value_dict in all_param_value_dict:
+        for row_number, row in enumerate(df.to_dict('records'), start=2):
+            try:
+                param_value_dict = helper.parse_text_fields(row, func.__annotations__)
+            except ValueError as err:
+                helper.exception_handler(
+                    f"Skipping user in CSV row {row_number}: {err}",
+                    exception_type=Warning,
+                )
+                continue
             param_value_dict['connection'] = connection
             try:
                 temp_user = func(**param_value_dict)

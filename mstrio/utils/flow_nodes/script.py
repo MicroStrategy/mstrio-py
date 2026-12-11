@@ -23,10 +23,12 @@ from .common import (
 class ScriptNode(BaseNode):
     type_name = "script"
     control_flow = ControlFlowSpec(outcomes=("on_success", "on_fail"))
+    provides_failure_reason = True
     runtime_handler_name = "_run_script_node"
     runtime_required_helpers = (
         "ExecutionStatus",
         "Script",
+        "UnconfiguredStepError",
         "_build_variable_answers",
         "_get_script_exit_code",
         "_wait_for_flow_script",
@@ -48,7 +50,9 @@ def _run_script(node, state):
 
     script.execute(
         block_until_done=False,
-        variables_answers=_build_variable_answers(script_data["variables"], script),
+        variables_answers=_build_variable_answers(
+            script_data["variables"], script, state
+        ),
     )
     result = _wait_for_flow_script(script)
     log(
@@ -110,10 +114,13 @@ def _run_script_node(graph, node, state):
             node["unique_id"],
             str(dt.datetime.now(dt.timezone.utc)),
         )
-    fails_run = unconfigured or node.get("fail_on_unhandled_error")
-    if not success and fails_run and not node["has_on_fail"]:
-        raise RuntimeError(state.last_script_error or "A Flow step failed.")
-    return node["on_success" if success else "on_fail"]
+    if not success and not node["has_on_fail"]:
+        if unconfigured:
+            raise UnconfiguredStepError(state.last_script_error)
+        # In a loop pass the loop handles the failure (retry or its own on_fail).
+        if node.get("fail_on_unhandled_error") and not state.loop_pass:
+            raise RuntimeError(state.last_script_error or "A Flow step failed.")
+    return node["on_success" if success else "on_fail"], success
 """
 
     @classmethod
@@ -137,12 +144,12 @@ def _run_script_node(graph, node, state):
 
         if "step_id" in entry and (
             not isinstance(entry["step_id"], str)
-            or entry["step_id"] == "flow_var"
+            or entry["step_id"] in ("flow_var", "loop_var")
             or not re.fullmatch(REGEX_PATTERN, entry["step_id"])
         ):
             raise InvalidInput(
                 f"If provided, `step_id` should match pattern `{REGEX_PATTERN}` and "
-                'not be equal to "flow_var", '
+                'not be equal to "flow_var" or "loop_var", '
                 f"is: {entry['step_id']}."
             )
 
@@ -154,7 +161,7 @@ def _run_script_node(graph, node, state):
                     f"{variables}."
                 )
             for variable in variables.values():
-                validate_variable_definition(variable)
+                validate_variable_definition(variable, context)
 
     @classmethod
     def compile(

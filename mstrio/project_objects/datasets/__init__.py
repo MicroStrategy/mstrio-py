@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 from .cube import list_all_cubes, load_cube
 from .cube_cache import (
     CubeCache,

@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 # isort: off
 from .dimensionality import Dimensionality, DimensionalityUnit
 from .metric_format import FormatProperty, MetricFormat

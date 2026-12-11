@@ -362,7 +362,7 @@ class Task(EntityBase):
 
         # actual application
         if "active" in kwargs:
-            self._active: 'ActiveState | None' = (
+            self._active: ActiveState | None = (
                 ActiveState(kwargs.get('active'))
                 if "active" in kwargs
                 else default_value
@@ -380,7 +380,7 @@ class Task(EntityBase):
         if "expiration_time_zone" in kwargs:
             etz = kwargs.get("expiration_time_zone", default_value)
             try:
-                self._expiration_time_zone: 'UnixTimeZone | str | None' = (
+                self._expiration_time_zone: UnixTimeZone | str | None = (
                     UnixTimeZone(etz) if etz is not default_value else default_value
                 )
             except (TypeError, ValueError):
@@ -393,7 +393,7 @@ class Task(EntityBase):
                 kwargs[alt_key] = kwargs.pop(key)
 
         super()._init_variables(default_value, **kwargs)
-        self._task_type: '_TaskType | None' = (
+        self._task_type: _TaskType | None = (
             _TaskType(kwargs.get('task_type'))
             if "task_type" in kwargs
             else default_value
@@ -401,7 +401,7 @@ class Task(EntityBase):
         self._schedule_id = kwargs.get(
             "schedule_id", kwargs.get("schedule", {}).get("id", default_value)
         )
-        self._schedule: 'Schedule | None' = (
+        self._schedule: Schedule | None = (
             Schedule.from_dict(kwargs.get("schedule"), self._connection)
             if "schedule" in kwargs
             else default_value
@@ -421,7 +421,7 @@ class Task(EntityBase):
         self._variables_answers: VariablesAnswers = candidate
 
         try:
-            self._script: 'Script | None' = (
+            self._script: Script | None = (
                 Script.from_dict(kwargs.get("script"), self._connection)
                 if "script" in kwargs
                 else default_value
@@ -436,7 +436,7 @@ class Task(EntityBase):
             else:
                 raise
 
-        self._owner: 'User | None' = (
+        self._owner: User | None = (
             User.from_dict(kwargs.get("owner"), self._connection)
             if "owner" in kwargs
             else default_value
@@ -458,7 +458,7 @@ class Task(EntityBase):
 
         self.__init_subset(default_value=default_value, **kwargs)
 
-        self._last_run: 'LastRunData | None' = default_value
+        self._last_run: LastRunData | None = default_value
         if lr := kwargs.get("last_run"):
             self._last_run = LastRunData._preparsed_from_dict(lr, self.connection)
 

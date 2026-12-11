@@ -1,19 +1,20 @@
 """Emit standalone Python source for a normalized Flow graph."""
 
 import ast
+from collections.abc import Callable
 from functools import partial
 from importlib import resources
 from inspect import getsource
+from math import isfinite
 from textwrap import dedent
 from textwrap import indent as _indent_orig
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 from mstrio.utils.exit_code import validate_exit_code
 
-from .flow_graph import FlowVariableExpression
-from .flow_nodes.base import BaseNode
-from .flow_nodes.common import validate_variable_reference
+from .flow_nodes.base import BaseNode, InvalidInput
 from .flow_nodes.registry import NODE_SPECS
+from .flow_references import FlowVariableExpression, emit_reference
 
 INDENTATION = " " * 4
 FLOW_ENGINE_RESOURCE = resources.files("mstrio.utils").joinpath("flow_engine.py")
@@ -55,6 +56,14 @@ def _emit_literal(value: Any) -> str:
         if len(value) == 1:
             content += ","
         return "(" + content + ")"
+    if isinstance(value, str):
+        # The server replaces `$name` by text search over the whole Flow
+        # script, string literals included, so no raw `$` may be emitted.
+        return repr(value).replace("$", "\\x24")
+    if isinstance(value, float) and not isfinite(value):
+        # Python has no literal for these: the generated Flow would fail with
+        # NameError when it starts.
+        raise InvalidInput(f"Flow values should be finite numbers, is: {value}.")
     return repr(value)
 
 
@@ -145,8 +154,7 @@ def _validated_runtime_source(kind: str, node_spec: type[BaseNode]) -> str:
     handler_name = node_spec.runtime_handler_name
     if not handler_name or handler_name not in function_names:
         raise RuntimeError(
-            f"Runtime source for node type '{kind}' does not define "
-            f"'{handler_name}'."
+            f"Runtime source for node type '{kind}' does not define '{handler_name}'."
         )
 
     missing_helpers = set(node_spec.runtime_required_helpers) - (
@@ -163,11 +171,29 @@ def _validated_runtime_source(kind: str, node_spec: type[BaseNode]) -> str:
 
 def _runtime_support_sections(graph: AnyEntry) -> list[str]:
     node_kinds = {node["kind"] for node in graph["nodes"]}
+    sources = {
+        kind: dedent(node_spec.runtime_support_source_text).strip()
+        for kind, node_spec in NODE_SPECS.items()
+    }
+    # A node may need helpers owned by another kind's support source, e.g. a
+    # loop condition uses the decision helpers even without a decision step.
+    available = ENGINE_SYMBOLS.union(
+        *(_defined_symbols(sources[kind]) for kind in node_kinds if kind in sources)
+    )
+    missing = (
+        set().union(
+            *(
+                NODE_SPECS[kind].runtime_required_helpers
+                for kind in node_kinds
+                if kind in NODE_SPECS
+            )
+        )
+        - available
+    )
     sections = []
-    for kind, node_spec in NODE_SPECS.items():
-        if kind not in node_kinds:
+    for kind, source in sources.items():
+        if kind not in node_kinds and not missing & _defined_symbols(source):
             continue
-        source = dedent(node_spec.runtime_support_source_text).strip()
         if source:
             try:
                 ast.parse(source, filename=f"<{kind}-runtime-support>")
@@ -194,20 +220,7 @@ def generate_code_for_connection(
 
 
 def build_variable_reference(reference: str) -> str:
-    validate_variable_reference(reference)
-    source, output = reference.split(".", 1)
-    if source == "flow_var":
-        return f"${output}"
-    if output == "exit_code":
-        return f"_get_script_exit_code(glob['_{source}'])"
-
-    property_name = {
-        "stdout": "execution_stdout",
-        "stderr": "execution_stderr",
-        "return": "execution_result",
-        "error": "execution_pod_executor_message",
-    }[output]
-    return f"glob['_{source}'].{property_name}"
+    return emit_reference(reference)
 
 
 def _runtime_sections(graph: AnyEntry) -> list[str]:

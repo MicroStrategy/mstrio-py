@@ -19,7 +19,7 @@ def create_attribute(
     Args:
         connection: Strategy REST API connection object
         body: Attribute creation data
-        show_expession_as: Specifies the format in which the expressions are
+        show_expression_as: Specifies the format in which the expressions are
            returned in response
            Available values: 'tokens', 'tree'
            If omitted, the expression is returned in 'text' format
@@ -71,7 +71,7 @@ def get_attribute(
         connection: Strategy REST API connection object
         id: ID of an attribute
         changeset_id: ID of a changeset
-        show_expession_as: Specifies the format in which the expressions
+        show_expression_as: Specifies the format in which the expressions
            are returned in response
            Available values: 'tokens', 'tree'
            If omitted, the expression is returned in 'text' format

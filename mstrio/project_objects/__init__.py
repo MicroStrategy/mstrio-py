@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 # this order of imports is important to avoid circular imports
 from .applications import Application, list_applications
 from .ai_dataset_collection import AIDatasetCollection, list_ai_dataset_collections
@@ -7,6 +7,14 @@ from .content_cache import ContentCache
 from .content_group import ContentGroup, list_content_groups
 from .datasets import *
 from .document import Document, list_documents, list_documents_across_projects
+from .flow import (
+    Flow,
+    FlowCreation,
+    FlowCreationStatus,
+    FlowExecutionStatus,
+    list_flow_creations,
+    list_flows,
+)
 from .dashboard import (
     ChapterPage,
     Dashboard,
@@ -27,6 +35,6 @@ from .palette import Palette, list_palettes
 from .report import Report, list_reports
 
 import warnings as _w
-with _w.catch_warnings():  # FYI: simpler setup was added in 3.11
-    _w.simplefilter(action="ignore", category=DeprecationWarning)
+
+with _w.catch_warnings(action="ignore", category=DeprecationWarning):
     from mstrio.project_objects.prompt import Prompt

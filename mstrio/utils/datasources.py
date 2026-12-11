@@ -4,16 +4,18 @@ import json
 def alter_conn_resp(response):
     response_json = response.json()
     response_json = alter_conn_json(response_json)
-    response.encoding, response._content = 'utf-8', json.dumps(response_json).encode(
-        'utf-8'
+    response.encoding, response._content = (
+        'utf-8',
+        json.dumps(response_json).encode('utf-8'),
     )
     return response
 
 
 def alter_conn_resp_embedded(response):
     response_json = response.json()['database']['embeddedConnection']
-    response.encoding, response._content = 'utf-8', json.dumps(response_json).encode(
-        'utf-8'
+    response.encoding, response._content = (
+        'utf-8',
+        json.dumps(response_json).encode('utf-8'),
     )
     return response
 
@@ -22,8 +24,9 @@ def alter_conn_list_resp(response):
     response_json = response.json()
     for conn in response_json["connections"]:
         alter_conn_json(conn)
-    response.encoding, response._content = 'utf-8', json.dumps(response_json).encode(
-        'utf-8'
+    response.encoding, response._content = (
+        'utf-8',
+        json.dumps(response_json).encode('utf-8'),
     )
     return response
 
@@ -39,8 +42,9 @@ def alter_conn_json(response_json):
 def alter_instance_resp(response):
     response_json = response.json()
     response_json = alter_instance_json(response_json)
-    response.encoding, response._content = 'utf-8', json.dumps(response_json).encode(
-        'utf-8'
+    response.encoding, response._content = (
+        'utf-8',
+        json.dumps(response_json).encode('utf-8'),
     )
     return response
 
@@ -49,8 +53,9 @@ def alter_instance_list_resp(response):
     response_json = response.json()
     for ds in response_json["datasources"]:
         alter_instance_json(ds)
-    response.encoding, response._content = 'utf-8', json.dumps(response_json).encode(
-        'utf-8'
+    response.encoding, response._content = (
+        'utf-8',
+        json.dumps(response_json).encode('utf-8'),
     )
     return response
 

@@ -118,10 +118,11 @@ def _get_id_from_params_set(
             return itm.get(property_name)
 
         if not isinstance(items, t.Generator):
+            item_types = {type(obj).__name__ for obj in items}
             assert all(isinstance(obj, (object_class, dict)) for obj in items), (
                 f"Expected all objects to be of type {object_class.__name__} "
                 "or pure dicts, but found types are: "
-                f"{({type(obj).__name__ for obj in items})}"
+                f"{item_types}"
             )
 
             valid_objects = [obj for obj in items if get_prop_val(obj) == object_prop]
@@ -287,9 +288,9 @@ def get_folder_id_from_params_set(
         list_folders,
     )
 
-    assert isinstance(
-        conn, Connection
-    ), "Connection object is required for the method to find the Folder id."
+    assert isinstance(conn, Connection), (
+        "Connection object is required for the method to find the Folder id."
+    )
 
     def apply_not_found_but_expected_flow():
         from mstrio.utils.helper import exception_handler

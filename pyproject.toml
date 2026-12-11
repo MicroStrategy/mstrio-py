@@ -24,7 +24,7 @@ packages = ["mstrio"]
 name = "mstrio-py"
 description = "Python interface for the Strategy REST API"
 authors = [{ name = "Strategy", email = "bkaczynski@strategy.com" }]
-requires-python = ">=3.10,<3.16"
+requires-python = ">=3.11,<3.16"
 license = "LicenseRef-Proprietary"
 license-files = ["LICENSE"]
 readme = "README.md"
@@ -35,7 +35,6 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
@@ -61,7 +60,6 @@ dependencies = [
     "pyyaml ~= 6.0",
     "requests >= 2.32.3",
     "requests-futures >= 1",
-    "stringcase >= 1.2",
     "tqdm >= 4.66.4",
     "typing-extensions >= 4.15",
 ]
@@ -69,7 +67,6 @@ dependencies = [
 # FYI: do not apply versioning to any dev-deps here - add them in `dev_constraints.txt`
 [project.optional-dependencies]
 # subsets of deps: mainly for `tox` deps use
-config = ["pipdeptree"]
 docs = [
     "enum-tools[sphinx]",
     "m2r2",
@@ -79,19 +76,19 @@ docs = [
     "sphinx-autodoc-typehints",
 ]
 jupyter = ["jupyterlab", "jupyterlab-scenes"]
-lint = ["black", "flake8", "flake8-black", "yapf"]
-pre-commit = ["codespell", "isort", "mstrio-py[lint]", "pre-commit"]
-test = ["coverage", "flaky", "nose", "pytest", "pytest-cov", "python-decouple"]
+lint = ["ruff"]
+pre-commit = ["mstrio-py[lint]", "prek", "typos"]
+test = ["coverage", "flaky", "pytest", "pytest-cov", "python-dotenv"]
 
 # templates of deps: mainly for actual development
 dev = [
-    "mypy",
+    "ty",
     "python-dotenv[cli]",
     "tox",
     "mstrio-py[lint,pre-commit,test]",
-    "virtualenv",
+    "tox-uv",
 ]
-all = ["mstrio-py[config,docs,jupyter,lint,pre-commit,test,dev]"]
+all = ["mstrio-py[docs,jupyter,lint,pre-commit,test,dev]"]
 
 [project.urls]
 "Bug Tracker" = "https://github.com/MicroStrategy/mstrio-py/issues"
@@ -99,12 +96,8 @@ all = ["mstrio-py[config,docs,jupyter,lint,pre-commit,test,dev]"]
 "Source Code" = "https://github.com/MicroStrategy/mstrio-py"
 "Quick Manual" = "https://www2.microstrategy.com/producthelp/Current/Workstation/en-us/Content/intro_scripts.htm"
 
-[tool.isort]
-profile = "black"
-extend_skip = ["__init__.py"]
-
 [tool.coverage.run]
-omit = ["mstrio/api/*"]
+omit = ["*/mstrio/api/*"]
 relative_files = true
 
 [tool.coverage.report]
@@ -114,19 +107,5 @@ exclude_lines = [
     "if TYPE_CHECKING:",
     "raise NotImplementedError",
 ]
-omit = ["mstrio/api/*", "mstrio/utils/datasources.py"]
+omit = ["*/mstrio/api/*", "*/mstrio/utils/datasources.py"]
 show_missing = true
-
-[tool.black]
-target-version = ["py310"]
-skip-string-normalization = true
-extend-exclude = '''
-/(
-    | __pycache__
-    | code_snippets
-    | script-templates
-    | workflows
-    | validation_scripts
-    | .tox
-)/
-'''

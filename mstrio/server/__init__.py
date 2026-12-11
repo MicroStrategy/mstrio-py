@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 from .change_journal import (
     ChangeJournalEntry,
     ChangeType,
@@ -60,6 +60,7 @@ from .project import (
     ProjectInfo,
     ProjectSettings,
     ProjectStatus,
+    ProjectStatusMessage,
     WebPreferences,
     compare_project_settings,
     list_projects,

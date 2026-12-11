@@ -8,14 +8,18 @@ logger = logging.getLogger(__name__)
 
 
 def print_url(
-    response, *args, **kwargs  # NOSONAR required for hook to session objects
+    response,
+    *args,
+    **kwargs,  # NOSONAR required for hook to session objects
 ):
     """Response hook to print url for debugging."""
     logger.debug(response.url)
 
 
 def save_response(
-    response, *args, **kwargs  # NOSONAR required for hook to session objects
+    response,
+    *args,
+    **kwargs,  # NOSONAR required for hook to session objects
 ):
     """Response hook to save REST API responses to files structured by the API
     family."""

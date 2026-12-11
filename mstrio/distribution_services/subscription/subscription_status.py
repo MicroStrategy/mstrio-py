@@ -49,7 +49,7 @@ class StatusContent(Dictable):
     """
 
     _FROM_DICT_MAP = {
-        'error': lambda source, connection: (StatusError.from_dict(source, connection)),
+        'error': lambda source, connection: StatusError.from_dict(source, connection),
     }
 
     name: str
@@ -77,7 +77,7 @@ class StatusDestination(Dictable):
         'contents': lambda source, connection: [
             StatusContent.from_dict(content, connection) for content in source
         ],
-        'error': lambda source, connection: (StatusError.from_dict(source, connection)),
+        'error': lambda source, connection: StatusError.from_dict(source, connection),
     }
 
     address: str
@@ -107,7 +107,7 @@ class StatusDetail(Dictable):
         'destinations': lambda source, connection: [
             StatusDestination.from_dict(content, connection) for content in source
         ],
-        'error': lambda source, connection: (StatusError.from_dict(source, connection)),
+        'error': lambda source, connection: StatusError.from_dict(source, connection),
     }
 
     recipient: str

@@ -834,7 +834,7 @@ class Documentation(Entity, DeleteMixin):
 
         if path.exists() and not overwrite:
             raise FileExistsError(
-                f"File '{path}' already exists. " "Set overwrite=True to replace it."
+                f"File '{path}' already exists. Set overwrite=True to replace it."
             )
 
         if path.parent and not path.parent.exists():

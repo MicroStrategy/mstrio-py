@@ -21,7 +21,7 @@ class Relationship(Dictable):
         child: child in a relationship
         joint_child: list of joint children in a relationship
         relationship_table: relationship table in a relationship
-        ralationship_type: type of relationship, one of:
+        relationship_type: type of relationship, one of:
             one_to_many, one_to_one, many_to_many
     """
 

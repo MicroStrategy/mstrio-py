@@ -281,7 +281,7 @@ class Threshold(Dictable):
     enable: bool = True
 
 
-class Metric(Entity, CopyMixin, MoveMixin, DeleteMixin, ModelVldbMixin):  # noqa: F811
+class Metric(Entity, CopyMixin, MoveMixin, DeleteMixin, ModelVldbMixin):
     """Python representation of Strategy Metric object.
 
     Attributes:
@@ -634,8 +634,8 @@ class Metric(Entity, CopyMixin, MoveMixin, DeleteMixin, ModelVldbMixin):  # noqa
         self.subtotal_from_base = kwargs.get('subtotal_from_base', default_value)
         self.column_name_alias = kwargs.get('column_name_alias', default_value)
         self.metric_format_type = (
-            Metric.MetricFormatType(fromat_type)
-            if (fromat_type := kwargs.get('metric_format_type'))
+            Metric.MetricFormatType(format_type)
+            if (format_type := kwargs.get('metric_format_type'))
             else default_value
         )
         self.thresholds = (

@@ -206,7 +206,9 @@ class Content(Dictable):
                     for sa in (
                         slicing_attributes
                         if isinstance(slicing_attributes, list)
-                        else [slicing_attributes] if slicing_attributes else []
+                        else [slicing_attributes]
+                        if slicing_attributes
+                        else []
                     )
                 ]
 
