@@ -5,9 +5,13 @@ from math import isfinite
 from threading import TIMEOUT_MAX
 from typing import Any
 
+from ..flow_references import (
+    REFERENCE_PATTERN,
+    validate_reference,
+)
 from .base import AnyEntry, InvalidInput, ValidationContext
 
-REGEX_PATTERN = r"^[a-zA-Z0-9_]+$"
+REGEX_PATTERN = REFERENCE_PATTERN
 CURRENT_PROJECT_ID_VARIABLE = "MSTR_CURRENT_PROJECT_ID"
 
 
@@ -15,34 +19,11 @@ def all_keys_present(entry: AnyEntry, keys: list[str]) -> bool:
     return isinstance(entry, dict) and all(key in entry for key in keys)
 
 
-def validate_variable_reference(reference: Any) -> None:
-    if not isinstance(reference, str):
-        raise InvalidInput(f"Variable source should be a string, is: {reference}.")
-
-    try:
-        source, output = reference.split(".", 1)
-    except ValueError:
-        raise InvalidInput(
-            f"Variable source should be in format 'key.ref', is: {reference}."
-        )
-
-    is_flow_var = source == "flow_var" and re.fullmatch(REGEX_PATTERN, output)
-    is_step_ref = re.fullmatch(REGEX_PATTERN, source) and output in (
-        "stdout",
-        "stderr",
-        "return",
-        "error",
-        "exit_code",
-    )
-
-    if not is_flow_var and not is_step_ref:
-        raise InvalidInput(
-            "Variable source should be either reference to Flow variable in "
-            "format 'flow_var.var_name' or reference to previous step output "
-            "in format 'step_id.stdout', 'step_id.stderr', 'step_id.return', "
-            "'step_id.error' or 'step_id.exit_code', "
-            f"is: {reference}."
-        )
+def validate_variable_reference(
+    reference: Any,
+    context: ValidationContext | None = None,
+) -> None:
+    validate_reference(reference, context)
 
 
 def _validate_fallback_reference(fallback: Any) -> None:
@@ -58,24 +39,47 @@ def _validate_fallback_reference(fallback: Any) -> None:
     validate_variable_reference(fallback)
 
 
-def validate_variable_definition(value: Any) -> None:
+def _validate_literal_value(definition: dict) -> None:
+    if set(definition) != {"value"}:
+        raise InvalidInput(
+            "Variable definition with a literal `value` should have no other keys, "
+            f"has: {list(definition)}."
+        )
+
+    literal = definition["value"]
+    items = literal if isinstance(literal, list) else [literal]
+    if not all(isinstance(item, (str, int, float, bool)) for item in items):
+        raise InvalidInput(
+            "Variable `value` should be a string, number, boolean, or a list of "
+            f"those, is: {literal}."
+        )
+
+
+def validate_variable_definition(
+    value: Any,
+    context: ValidationContext | None = None,
+) -> None:
     if isinstance(value, str):
         if value != "default":
-            validate_variable_reference(value)
+            validate_variable_reference(value, context)
         return
 
     if not isinstance(value, dict):
-        validate_variable_reference(value)
+        validate_variable_reference(value, context)
+        return
+
+    if "value" in value:
+        _validate_literal_value(value)
         return
 
     if "source" not in value:
         raise InvalidInput(
             "Variable definition should be a reference string or a mapping "
-            "with a `source` key."
+            "with a `source` or `value` key."
         )
 
     source = value["source"]
-    validate_variable_reference(source)
+    validate_variable_reference(source, context)
     if source.startswith("flow_var."):
         raise InvalidInput("Mapping variable `source` should reference a step output.")
 

@@ -607,8 +607,7 @@ class Subscription(EntityBase, ChangeJournalMixin, TenantMixin):
             prompted_content = Document(self.connection, id=content.id)
         else:
             raise NotSupportedError(
-                f"Answering prompts is not supported for content type "
-                f"'{content.type}'."
+                f"Answering prompts is not supported for content type '{content.type}'."
             )
         prompted_content.answer_prompts(
             self.list_prompts(), force=True, instance_id=instance_id

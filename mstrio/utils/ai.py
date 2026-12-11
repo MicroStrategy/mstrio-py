@@ -195,8 +195,7 @@ class EnableForAiMixin:
                     elapsed = time.time() - start_time
                     if elapsed > timeout:
                         raise TimeoutError(
-                            f"AI enablement did not complete within {timeout} "
-                            f"seconds."
+                            f"AI enablement did not complete within {timeout} seconds."
                         )
 
                 time.sleep(poll_interval)

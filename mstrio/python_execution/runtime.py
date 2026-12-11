@@ -192,8 +192,7 @@ class Runtime(EntityBase, DeleteMixin):
         if id is None:
             if name is None:
                 raise ValueError(
-                    "Please specify either 'name' or 'id' parameter in the "
-                    "constructor."
+                    "Please specify either 'name' or 'id' parameter in the constructor."
                 )
 
             matches = list_runtimes(

@@ -162,7 +162,7 @@ class VldbSettingsDict(UserDict[str, VldbSetting]):
     It allows to get VldbSetting object by its key or display name."""
 
     def __getitem__(self, key):
-        if key in super().keys():  # NOQA SIM118
+        if key in super().keys():
             val = super().__getitem__(key)
         else:
             dict_names_to_keys = {

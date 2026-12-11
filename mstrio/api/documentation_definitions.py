@@ -171,8 +171,7 @@ def get_documentation_definition_list(
 
 @ErrorHandler(
     err_msg=(
-        "Error getting documentation definition with ID: "
-        "{documentation_definition_id}."
+        "Error getting documentation definition with ID: {documentation_definition_id}."
     )
 )
 def get_documentation_definition(

@@ -66,6 +66,18 @@ lock_owner = project.lock_status.owner
 
 project.unlock(lock_type=LockType.TEMPORAL_INDIVIDUAL, force=True)
 
+# Define a variable which can be later used in a script
+PROJECT_STATUS_MESSAGE = $project_status_message  # Insert HTML content of the status message
+
+# get status message of a project
+status_message = project.get_status_message()
+# set status message of a project and display it at the top of the page
+project.alter_status_message(
+    message=PROJECT_STATUS_MESSAGE, enabled=True, show_on_top=True
+)
+# stop displaying status message of a project
+project.alter_status_message(enabled=False)
+
 # get settings of a project as a dataframe
 project_settings_df = project.settings.to_dataframe()
 

@@ -175,8 +175,7 @@ class TimeZone(Entity, CopyMixin, DeleteMixin):
         )
         if config.verbose:
             logger.info(
-                f"Successfully created Time Zone named: '{name}' with ID:"
-                f" '{new_tz.id}'"
+                f"Successfully created Time Zone named: '{name}' with ID: '{new_tz.id}'"
             )
         return new_tz
 

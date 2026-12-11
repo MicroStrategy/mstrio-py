@@ -1,8 +1,8 @@
-import datetime as dt  # noqa: F401
+import datetime as dt
 import json
 import threading as t
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 
 from mstrio import config
 from mstrio.connection import Connection, get_connection  # noqa: F401
@@ -50,9 +50,22 @@ class FlowExecutionAborted(RuntimeError):
     pass
 
 
+class UnconfiguredStepError(RuntimeError):
+    """An unconfigured step failed without `on_fail`: the run fails."""
+
+
 class ScopeState:
-    def __init__(self):
+    def __init__(self, loop_frames=None):
         self.last_script_error = None
+        self.loop_frames = list(loop_frames or ())
+        # True only in a loop pass: the loop, not fail_on_unhandled_error,
+        # handles step failures there.
+        self.loop_pass = False
+
+    def child(self):
+        child = ScopeState(self.loop_frames)
+        child.last_script_error = self.last_script_error
+        return child
 
 
 def log(key, unique_id, data=None):
@@ -67,7 +80,7 @@ _parallel_thread_state = t.local()
 
 
 class ParallelExecutionContext:
-    def __init__(self, timeout_seconds, parent=None):
+    def __init__(self, timeout_seconds, parent=None, loop_frames=None):
         start_time = time.monotonic()
         own_deadline = start_time + timeout_seconds
         self.deadline = (
@@ -75,6 +88,11 @@ class ParallelExecutionContext:
         )
         self.effective_timeout_seconds = round(max(0.0, self.deadline - start_time), 3)
         self.parent = parent
+        self.loop_frames = list(
+            loop_frames
+            if loop_frames is not None
+            else getattr(parent, "loop_frames", ())
+        )
         self.cancelled = t.Event()
         self.active_scripts = {}
         self.cancellation_threads = []
@@ -219,7 +237,9 @@ def _flow_sleep(duration):
 def _wait_for_flow_script(script):
     context = _current_parallel_context()
     if context is None:
-        return script.wait_for_execution_finish(pipe_logs=False)
+        # One step waits at a time here, so a short poll adds little server
+        # load; parallel branches keep the configured delay.
+        return script.wait_for_execution_finish(pipe_logs=False, interval=2)
 
     context.register_script(script)
     try:
@@ -281,24 +301,33 @@ def _resolve_step_output(step_id, output):
     raise ValueError(f"Unknown step output: {output}.")
 
 
-def _resolve_reference(reference):
+def _resolve_reference(reference, state=None):
     kind = reference[0]
     if kind == "flow_var":
         return reference[1]()
-    return _resolve_step_output(reference[1], reference[2])
+    if kind == "step":
+        return _resolve_step_output(reference[1], reference[2])
+    if state is None:
+        return _MISSING
+    for frame in reversed(state.loop_frames):
+        if frame["loop_id"] == reference[1]:
+            return frame.get(reference[2], _MISSING)
+    return _MISSING
 
 
-def _resolve_variable_answer(value):
+def _resolve_variable_answer(value, state=None):
     kind = value[0]
     if kind == "default":
         return VariableAnswer.KEEP_GLOBAL_DEFAULT
+    if kind == "literal":
+        return value[1]
     if kind == "fallback":
-        source = _resolve_reference(value[1])
+        source = _resolve_reference(value[1], state)
         if source is _MISSING or source is None:
-            return _resolve_variable_answer(value[2])
+            return _resolve_variable_answer(value[2], state)
         return source
 
-    result = _resolve_reference(value)
+    result = _resolve_reference(value, state)
     if result is _MISSING:
         raise KeyError(f"Unknown step output reference: {value[1]}")
     return result
@@ -326,11 +355,9 @@ def _serialize_variable_answer(name, value, variable):
         if variable.multiple and variable.type == VariableType.TEXT:
             items = value
             if isinstance(items, str):
-                try:
+                # Leave legacy list strings to Script's validation.
+                with suppress(json.JSONDecodeError):
                     items = json.loads(items)
-                except json.JSONDecodeError:
-                    # Leave legacy list strings to Script's validation.
-                    pass
             if isinstance(items, (list, tuple)):
                 return [
                     _serialize_text_value(f"{name}[{index}]", item)
@@ -339,14 +366,14 @@ def _serialize_variable_answer(name, value, variable):
     return _serialize_text_value(name, value)
 
 
-def _build_variable_answers(variables, script=None):
+def _build_variable_answers(variables, script=None, state=None):
     if not variables:
         return None
 
     script_variables = script.get_variables() if script is not None else ()
     answers = {}
     for name, reference in variables.items():
-        answer = _resolve_variable_answer(reference)
+        answer = _resolve_variable_answer(reference, state)
         variable = VariableAnswer.get_variable_by_identifier(script_variables, name)
         answers[name] = _serialize_variable_answer(name, answer, variable)
     return answers
@@ -356,12 +383,18 @@ def _run_branch(graph, scope_id, context):
     previous_context = _current_parallel_context()
     _parallel_thread_state.context = context
     try:
-        _run_scope(graph, graph["scopes"][scope_id]["start"], ScopeState())
+        return _run_scope(
+            graph,
+            graph["scopes"][scope_id]["start"],
+            ScopeState(getattr(context, "loop_frames", ())),
+        )
     finally:
         _parallel_thread_state.context = previous_context
 
 
 def _run_scope(graph, program_counter, state):
+    """Run a scope; return the result of the last step it ran."""
+    last_result = True
     while program_counter is not None:
         _check_parallel_cancelled()
         node = graph["nodes"][program_counter]
@@ -369,7 +402,13 @@ def _run_scope(graph, program_counter, state):
             handler = _NODE_HANDLERS[node["kind"]]
         except KeyError:
             raise RuntimeError(f"Unknown compiled Flow node: {node['kind']}.")
-        program_counter = handler(graph, node, state)
+        result = handler(graph, node, state)
+        if isinstance(result, tuple):
+            program_counter, last_result = result
+        else:
+            program_counter = result
+            last_result = True
+    return last_result
 
 
 def _run_flow(graph):
@@ -380,4 +419,6 @@ def _run_flow(graph):
             ScopeState(),
         )
     except FlowControlSignal as signal:
-        return signal.resolve()
+        control_signal = signal
+    # Resolve outside the handler to avoid chaining internal control signals.
+    return control_signal.resolve()

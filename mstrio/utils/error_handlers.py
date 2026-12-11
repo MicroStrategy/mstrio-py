@@ -56,7 +56,7 @@ class ErrorHandler:
     def __call__(self, func: Callable):
         @wraps(func)
         def inner(*args, **kwargs):
-            response: 'Response' = func(*args, **kwargs)
+            response: Response = func(*args, **kwargs)
             error_msg = kwargs.get("error_msg") or self._err_msg
             res_json: dict | None = None
 

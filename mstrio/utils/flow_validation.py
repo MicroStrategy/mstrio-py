@@ -72,6 +72,8 @@ def _normalize_script_objects(parsed_input_yaml: AnyEntry) -> None:
 
                 normalize_steps(step.get("on_success"))
                 normalize_steps(step.get("on_fail"))
+                normalize_steps(step.get("steps"))
+                normalize_steps(step.get("on_attempt_fail"))
 
                 branches = step.get("branches")
                 if isinstance(branches, list):
@@ -168,8 +170,9 @@ def _validate_step_entry(
             context,
             node_spec.control_flow.outcomes,
         )
-    for _, child_steps in node_spec.child_scopes(entry):
-        _validate_step_list(child_steps, context, first_prev=entry)
+    for descriptor, child_steps in node_spec.child_scopes(entry):
+        with context.child_scope(entry, descriptor):
+            _validate_step_list(child_steps, context, first_prev=entry)
 
 
 def validate_any_step_entry(

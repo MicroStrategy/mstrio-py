@@ -177,7 +177,7 @@ def list_attributes(
 
 
 @class_version_handler('11.3.0100')
-class Attribute(Entity, CopyMixin, MoveMixin, DeleteMixin):  # noqa
+class Attribute(Entity, CopyMixin, MoveMixin, DeleteMixin):
     """Python representation of Strategy Attribute object.
 
     Attributes:
@@ -999,7 +999,7 @@ class Attribute(Entity, CopyMixin, MoveMixin, DeleteMixin):  # noqa
         in `form` parameter, or by filling other parameters.
 
         Args:
-            form: complete `AttibuteForm` object that will be added to
+            form: complete `AttributeForm` object that will be added to
                 the Attribute
             name: The name of the attribute form set by the attribute. Unlike
                 category, which is the systemic name associated with each

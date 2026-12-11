@@ -117,6 +117,7 @@ class CacheSource(Dictable):
         DOCUMENT = auto()
         DASHBOARD = 'dossier'
         DOCDASHBOARD = 'docdossier'
+        DOCREPORT = auto()
         CUBE = auto()
 
     _FROM_DICT_MAP = {
@@ -164,6 +165,7 @@ class ContentCacheMixin:
         value: bool | None = None,
         status: str | None = None,
         nodes: list[str] | None = None,
+        project_id: str | None = None,
     ) -> Response | None:
         """Engine for altering ContentCache status
 
@@ -177,15 +179,17 @@ class ContentCacheMixin:
                 replace existing value]
             status (str, optional): Status on which the value should be changed
             nodes (list, optional): list of node names for the specified project
+            project_id (str, optional): ID of the project the caches belong to.
+                Defaults to the project selected in the connection.
 
         Returns:
             Response object
         """
         from mstrio.project_objects import ContentCache
 
+        project_id = project_id or connection.project_id
         if not nodes:
-            nodes = ContentCacheMixin.fetch_nodes(connection, connection.project_id)
-        body = {'operationList': []}
+            nodes = ContentCacheMixin.fetch_nodes(connection, project_id)
         logger_message = {
             'replace/loaded/True': 'load',
             'replace/loaded/False': 'unload',
@@ -193,26 +197,37 @@ class ContentCacheMixin:
             'replace/invalid/True': 'invalidate',
         }.get(f'{op}/{status}/{value}')
 
+        # List caches once per batch instead of once per cache ID
+        combined_ids = {}
+        for cache in ContentCache.list_caches(
+            connection,
+            to_dictionary=True,
+            status=None,
+            project_id=project_id,
+            nodes=nodes,
+        ):
+            combined_ids.setdefault(cache['id'], cache['combined_id'])
+
+        body = {'operationList': []}
         for cache_id in cache_ids:
-            content_cache = ContentCache(connection, cache_id)
-            if not content_cache.combined_id and config.verbose:
-                logger.info(
+            combined_id = combined_ids.get(cache_id)
+            if not combined_id:
+                msg = (
                     f"Could not perform '{logger_message}' operation on deleted cache "
-                    f"with ID '{content_cache.id}'."
+                    f"with ID '{cache_id}'."
                 )
                 if logger_message == 'load':
-                    raise ValueError(
-                        f"Could not perform 'load' operation on deleted cache "
-                        f"with ID '{content_cache.id}'."
-                    )
-                return
+                    raise ValueError(msg)
+                if config.verbose:
+                    logger.info(msg)
+                continue
             body['operationList'].append(
                 {
                     'op': op,
                     'path': (
-                        (f'/contentCaches/{content_cache.combined_id}/status/{status}')
+                        (f'/contentCaches/{combined_id}/status/{status}')
                         if status
-                        else f'/contentCaches/{content_cache.combined_id}'
+                        else f'/contentCaches/{combined_id}'
                     ),
                     'value': value,
                 }
@@ -223,13 +238,19 @@ class ContentCacheMixin:
             logger.info(NO_CACHE_LOG)
 
     @staticmethod
-    def load_caches(connection: 'Connection', cache_ids: list[str]) -> Response | None:
+    def load_caches(
+        connection: 'Connection',
+        cache_ids: list[str],
+        project_id: str | None = None,
+    ) -> Response | None:
         """Bulk load caches.
 
         Args:
             connection (Connection): Strategy connection object returned
             by 'connection.Connection()'
             cache_ids (list[str]): list of cache ids to be loaded
+            project_id (str, optional): ID of the project the caches belong
+                to. Defaults to the project selected in the connection.
 
         Returns:
             Response object."""
@@ -239,6 +260,7 @@ class ContentCacheMixin:
             cache_ids=cache_ids,
             value=True,
             status='loaded',
+            project_id=project_id,
         )
         if config.verbose and result:
             logger.info('Successfully loaded content caches')
@@ -246,7 +268,9 @@ class ContentCacheMixin:
 
     @staticmethod
     def unload_caches(
-        connection: 'Connection', cache_ids: list[str]
+        connection: 'Connection',
+        cache_ids: list[str],
+        project_id: str | None = None,
     ) -> Response | None:
         """Bulk unload caches.
 
@@ -254,6 +278,8 @@ class ContentCacheMixin:
             connection (Connection): Strategy connection object returned
             by 'connection.Connection()'
             cache_ids (list[str]): list of cache ids to be unloaded
+            project_id (str, optional): ID of the project the caches belong
+                to. Defaults to the project selected in the connection.
 
         Returns:
             Response object."""
@@ -263,6 +289,7 @@ class ContentCacheMixin:
             cache_ids=cache_ids,
             value=False,
             status='loaded',
+            project_id=project_id,
         )
         if config.verbose and result:
             logger.info('Successfully unloaded content caches')
@@ -270,7 +297,10 @@ class ContentCacheMixin:
 
     @staticmethod
     def delete_caches(
-        connection: 'Connection', cache_ids: list[str], force: bool | None = None
+        connection: 'Connection',
+        cache_ids: list[str],
+        force: bool | None = None,
+        project_id: str | None = None,
     ) -> Response | None:
         """Bulk delete caches.
 
@@ -280,6 +310,8 @@ class ContentCacheMixin:
             cache_ids (list[str]): list of cache ids to be deleted
             force (bool, optional): If True, then no additional prompt will be
                 shown before deleting objects.
+            project_id (str, optional): ID of the project the caches belong
+                to. Defaults to the project selected in the connection.
 
         Returns:
             Response object."""
@@ -294,7 +326,10 @@ class ContentCacheMixin:
             )
         if force or user_input == 'Y':
             result = ContentCacheMixin.__alter_status(
-                connection=connection, op='remove', cache_ids=cache_ids
+                connection=connection,
+                op='remove',
+                cache_ids=cache_ids,
+                project_id=project_id,
             )
             if config.verbose and result:
                 logger.info('Successfully deleted content caches')
@@ -302,7 +337,9 @@ class ContentCacheMixin:
 
     @staticmethod
     def invalidate_caches(
-        connection: 'Connection', cache_ids: list[str]
+        connection: 'Connection',
+        cache_ids: list[str],
+        project_id: str | None = None,
     ) -> Response | None:
         """Bulk invalidate caches.
 
@@ -310,6 +347,8 @@ class ContentCacheMixin:
             connection (Connection): Strategy connection object returned
             by 'connection.Connection()'
             cache_ids (list[str]): List of cache ids to be invalidated
+            project_id (str, optional): ID of the project the caches belong
+                to. Defaults to the project selected in the connection.
 
         Returns:
             Response object."""
@@ -319,6 +358,7 @@ class ContentCacheMixin:
             cache_ids=cache_ids,
             value=True,
             status='invalid',
+            project_id=project_id,
         )
         if config.verbose and result:
             logger.info('Successfully invalidated content caches')
@@ -446,7 +486,7 @@ class ContentCacheMixin:
         else:
             from mstrio.project_objects import ContentCache
 
-            return ContentCache.from_dict(connection, caches)
+            return ContentCache.from_dict(connection, caches, nodes)
 
     @classmethod
     def load_all_caches(
@@ -471,6 +511,7 @@ class ContentCacheMixin:
             cls.load_caches(
                 connection=connection,
                 cache_ids=cache_ids,
+                project_id=filters.get('project_id'),
             )
         elif config.verbose:
             logger.info(NO_CACHE_LOG)
@@ -498,6 +539,7 @@ class ContentCacheMixin:
             cls.unload_caches(
                 connection=connection,
                 cache_ids=cache_ids,
+                project_id=filters.get('project_id'),
             )
         elif config.verbose:
             logger.info(NO_CACHE_LOG)
@@ -533,6 +575,7 @@ class ContentCacheMixin:
                 connection=connection,
                 cache_ids=cache_ids,
                 force=force,
+                project_id=filters.get('project_id'),
             )
         elif config.verbose:
             logger.info(NO_CACHE_LOG)

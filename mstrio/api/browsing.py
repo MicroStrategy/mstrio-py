@@ -504,9 +504,10 @@ def get_shortcut(
             response_json = response_json[0]
         else:
             raise ValueError('Shortcut not found.')
-        response.encoding, response._content = 'utf-8', json.dumps(
-            response_json
-        ).encode('utf-8')
+        response.encoding, response._content = (
+            'utf-8',
+            json.dumps(response_json).encode('utf-8'),
+        )
     return response
 
 

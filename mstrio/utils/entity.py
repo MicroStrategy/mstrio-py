@@ -222,7 +222,7 @@ class EntityBase(helper.Dictable):
         version (str): The object's version ID. Used to compare if two Strategy
             objects are identical. If both objects IDs and objects version
             IDs are the same, Strategy Object Manager determines that
-            objects as 'Exists Indentically'. Otherwise, if their IDs match
+            objects as 'Exists Identically'. Otherwise, if their IDs match
             but their version IDs mismatch, Strategy Object Manager
             determines that objects 'Exists Differently'.
         owner (User): The object's owner information.
@@ -262,8 +262,6 @@ class EntityBase(helper.Dictable):
         'type': ObjectTypes
     }  # map attributes to Enums and Composites
     _AVAILABLE_ATTRIBUTES: dict[str, type] = {}  # fetched on runtime from all Getters
-    # TODO: change to `dict[tuple[str], tuple[Callable, str, bool | Never]]`
-    # with Python 3.11
     _API_PATCH: dict[
         tuple[str, ...], tuple[Callable, str, bool] | tuple[Callable, str]
     ] = {}
@@ -302,7 +300,7 @@ class EntityBase(helper.Dictable):
         self._AVAILABLE_ATTRIBUTES.update(
             {key: type(val) for key, val in kwargs.items()}
         )
-        self._connection: 'Connection | None' = kwargs.get("connection")
+        self._connection: Connection | None = kwargs.get("connection")
         self._id: str | None = kwargs.get("id", default_value)
         self._type = (
             self._OBJECT_TYPE
@@ -404,7 +402,7 @@ class EntityBase(helper.Dictable):
         """
         if cls._OBJECT_SUBTYPES and not cls._is_subtype_supported(subtype):
             raise NotSupportedError(
-                f"Objects with subtype {ObjectSubTypes(subtype) !r} are not supported."
+                f"Objects with subtype {ObjectSubTypes(subtype)!r} are not supported."
             )
 
     @classmethod
@@ -655,8 +653,9 @@ class EntityBase(helper.Dictable):
                         excluded_properties.append(a)
         properties = inspect.getmembers(
             self.__class__,
-            lambda x: isinstance(x, property)
-            and x.fget.__name__ not in excluded_properties,
+            lambda x: (
+                isinstance(x, property) and x.fget.__name__ not in excluded_properties
+            ),
         )
         properties = {elem[0]: elem[1].fget(self) for elem in properties}
         attributes = {
@@ -737,12 +736,11 @@ class EntityBase(helper.Dictable):
         Returns:
             str: A formatted string consisting of object's type, name and id.
         """
+        class_name = self.__class__.__name__
         if self.__dict__.get("name"):
-            return "{} object named: '{}' with ID: '{}'".format(
-                self.__class__.__name__, self.name, self.id
-            )
+            return f"{class_name} object named: '{self.name}' with ID: '{self.id}'"
         else:
-            return f"{self.__class__.__name__} object with ID: '{self.id}'"
+            return f"{class_name} object with ID: '{self.id}'"
 
     def __repr__(self):
         param_value_dict = auto_match_args_entity(

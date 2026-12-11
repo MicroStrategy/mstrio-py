@@ -2,18 +2,18 @@ import fnmatch
 import logging
 from collections.abc import Callable, Iterable
 from enum import Enum
-from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar, Union
+from typing import TYPE_CHECKING, Any, TypeAlias, TypeVar
 
 if TYPE_CHECKING:
     from mstrio.utils.entity import EntityBase
 
-    SupportedExpression: TypeAlias = Union[
-        list, str, dict, int, float, bool, EntityBase, Enum, tuple
-    ]
+    SupportedExpression: TypeAlias = (
+        list | str | dict | int | float | bool | EntityBase | Enum | tuple
+    )
 
 logger = logging.getLogger(__name__)
 
-SupportedExpression: TypeAlias = Union[list, str, dict, int, float, bool, Enum]
+SupportedExpression: TypeAlias = list | str | dict | int | float | bool | Enum
 KT = TypeVar("KT")
 VT = TypeVar("VT")
 
@@ -72,12 +72,6 @@ def parse_filter_expression(param: str, expression: SupportedExpression) -> tupl
                 op += expression[1]
         filter_value = expression[len(op) :] if op is not None else expression
 
-        if filter_value.lower() == 'true':  # Support string bool values
-            filter_value = True
-            op = IS
-        elif filter_value.lower() == 'false':
-            filter_value = False
-            op = IS
         op = op or EQUAL
     elif isinstance(expression, bool):
         op = IS
@@ -112,6 +106,15 @@ def make_dict_filter(param: str, op: str, filter_value: Any) -> Callable:
     filter() method.
     """
 
+    def cast_value(value: Any, value_type: type) -> Any:
+        if isinstance(value, str) and value_type is not str:
+            if value_type is bool and value.lower() in ('true', 'false'):
+                return value.lower() == 'true'
+            if value_type is bool or value.lower() in ('true', 'false'):
+                # Avoid coercing incompatible text, especially bool('false').
+                return value
+        return value_type(value)
+
     def cast_filter_value_if_needed(value_type: type) -> Any:
         # entity -> Entity will take care of ValueType errors -> don't cast
         # dict -> type must match exactly -> don't cast
@@ -125,6 +128,9 @@ def make_dict_filter(param: str, op: str, filter_value: Any) -> Callable:
             isinstance(filter_value, value_type) and op != IN
         ):
             return filter_value
+        elif value_type in (list, tuple, set):
+            # Avoid coercing a scalar into a collection.
+            return filter_value
         elif not isinstance(filter_value, value_type):
             # check if all other types are not equal to value_type and cast
             if op in (DICT_COMPARE, IS):
@@ -136,11 +142,11 @@ def make_dict_filter(param: str, op: str, filter_value: Any) -> Callable:
             try:
                 # cast filter_value to dict element type
                 if op == IN:
-                    return [value_type(val) for val in filter_value]
+                    return [cast_value(val, value_type) for val in filter_value]
 
                 else:
                     # cast filter_value to int, float, str as in dict
-                    return value_type(filter_value)
+                    return cast_value(filter_value, value_type)
             except ValueError as e:
                 logger.error(f"'{param}' filter value is incorrect.")
                 raise e

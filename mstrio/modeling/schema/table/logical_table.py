@@ -612,9 +612,8 @@ class LogicalTable(Entity, DeleteMixin, MoveMixin):
         is_true_key: bool | None = None,
         enclose_sql_in_parentheses: bool | None = None,
         check_secondary_data_source_table: bool | None = None,
-        column_merge_option: None | (
-            TableColumnMergeOption
-        ) = TableColumnMergeOption.REUSE_ANY,
+        column_merge_option: None
+        | (TableColumnMergeOption) = TableColumnMergeOption.REUSE_ANY,
         table_prefix_option: TablePrefixOption | None = None,
         journal_comment: str | None = None,
     ) -> "LogicalTable":
@@ -867,9 +866,8 @@ class LogicalTable(Entity, DeleteMixin, MoveMixin):
         description: str | None = None,
         is_logical_size_locked: bool | None = None,
         primary_data_source: SchemaObjectReference | None = None,
-        secondary_data_sources: None | (
-            list[SchemaObjectReference] | list[dict]
-        ) = None,
+        secondary_data_sources: None
+        | (list[SchemaObjectReference] | list[dict]) = None,
         physical_table_object_name: str | None = None,
         physical_table_name: str | None = None,
         physical_table_prefix: str | None = None,

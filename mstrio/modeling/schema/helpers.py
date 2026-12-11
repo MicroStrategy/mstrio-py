@@ -250,7 +250,7 @@ class SchemaObjectReference(Dictable):
 
         Args:
             schema_object: a schema object
-            is_embeded: a boolean indicating whether the schema object
+            is_embedded: a boolean indicating whether the schema object
                 is embedded or not
 
         Returns:
@@ -260,7 +260,7 @@ class SchemaObjectReference(Dictable):
             "object_id": schema_object.id,
             "name": schema_object.name,
             "sub_type": schema_object.sub_type,
-            "is_embeded": is_embedded,
+            "is_embedded": is_embedded,
         }
         return cls.from_dict(reference_body)
 

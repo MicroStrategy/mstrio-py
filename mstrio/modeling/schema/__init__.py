@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 from .attribute import *
 from .fact import *
 from .helpers import *

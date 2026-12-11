@@ -49,7 +49,7 @@ def _run_exit_node(graph, node, state):
     source = node.get("exit_code_source")
     if source is not None:
         try:
-            exit_code = _resolve_reference(exit_code)
+            exit_code = _resolve_reference(exit_code, state)
             if exit_code is _MISSING:
                 raise ValueError(f"Exit code reference '{source}' is unavailable.")
         except (KeyError, NameError, ValueError) as error:
@@ -91,7 +91,7 @@ def _run_exit_node(graph, node, state):
         if "exit_code" in entry:
             value = entry["exit_code"]
             if isinstance(value, str):
-                validate_variable_reference(value)
+                validate_variable_reference(value, _context)
             else:
                 try:
                     validate_exit_code(value)
@@ -110,9 +110,11 @@ def _run_exit_node(graph, node, state):
                 raise InvalidInput("Exit Entry `message` should be a string.")
             return
 
+        from .registry import get_node_spec
+
         previous_step_provides_error = (
             previous_entry
-            and previous_entry["type"] in ("script", "parallel")
+            and get_node_spec(previous_entry["type"]).provides_failure_reason
             and "on_fail" in previous_entry
             and previous_entry["on_fail"]
             and previous_entry["on_fail"][0] is entry
@@ -120,7 +122,8 @@ def _run_exit_node(graph, node, state):
         if not previous_step_provides_error:
             raise InvalidInput(
                 "Exit Entry without custom message can only be used directly "
-                "in a Script or Parallel Entry `on_fail` conditional."
+                "in the `on_fail` conditional of a node that provides a failure "
+                "reason."
             )
 
     @classmethod

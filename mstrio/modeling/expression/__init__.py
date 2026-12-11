@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 from .dynamic_date_time import (
     AdjustmentMonthlyByDay,
     AdjustmentMonthlyByDayOfWeek,

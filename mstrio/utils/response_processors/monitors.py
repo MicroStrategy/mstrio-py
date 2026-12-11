@@ -24,30 +24,10 @@ def get_contents_caches_loop(
     fields: str | None = None,
     error_msg: str | None = None,
 ) -> list[dict]:
-    response = monitors_api.get_contents_caches(
-        connection,
-        project_id,
-        node,
-        offset,
-        limit_per_request,
-        status,
-        content_type,
-        content_format,
-        size,
-        owner,
-        expiration,
-        last_updated,
-        hit_count,
-        sort_by,
-        fields,
-        error_msg,
-    )
-    caches = response.json()
-    total_caches = caches.get('total')
-    all_caches = caches.get('contentCaches')
-    offset = 0
-    while len(all_caches) < total_caches:
-        offset += limit_per_request
+    all_caches = []
+    total_caches = None
+    # `total` can change between pages, so also stop on an empty page
+    while total_caches is None or offset < total_caches:
         response = monitors_api.get_contents_caches(
             connection,
             project_id,
@@ -67,7 +47,12 @@ def get_contents_caches_loop(
             error_msg,
         )
         caches = response.json()
-        all_caches += caches.get('contentCaches')
+        page = caches.get('contentCaches') or []
+        all_caches += page
+        total_caches = caches.get('total') or 0
+        if not page:
+            break
+        offset += limit_per_request
 
     # On input, each cache is a 1-element list containing a dict
     # with cache data under a base64-encoded key

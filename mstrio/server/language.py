@@ -228,7 +228,7 @@ class Language(Entity, DeleteMixin):
     def _init_variables(self, **kwargs) -> None:
         super()._init_variables(**kwargs)
         self.name = kwargs.get('name')
-        self.base_language_lcid = kwargs.get('base_laguage_lcid')
+        self.base_language_lcid = kwargs.get('base_language_lcid')
         self.lcid = kwargs.get('lcid')
         self.interface_language = (
             Language.InterfaceLanguage.from_dict(inl)
@@ -320,7 +320,7 @@ class Language(Entity, DeleteMixin):
             name (str, Optional): new name for the Language
             comments (str, optional): long description of the Language
             owner: (str, User, optional): owner of the Language object
-            formatting_settings (TimeInverval, Optional): new formatting
+            formatting_settings (TimeInterval, Optional): new formatting
                 settings for the Language"""
 
         from mstrio.users_and_groups.user import User

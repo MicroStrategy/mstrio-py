@@ -1,6 +1,6 @@
 import json
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from functools import wraps
 
@@ -104,11 +104,11 @@ def str_to_datetime(date: str, format_str: str) -> datetime | None:
         date = datetime.strptime(date, format_str)
 
     if date.tzinfo is None:  # Localize to utc if not yet localized
-        return date.replace(tzinfo=timezone.utc)
+        return date.replace(tzinfo=UTC)
     return date
 
 
-def _return_with_miliseconds(func):
+def _return_with_milliseconds(func):
     """If the date has milliseconds, return only 3 decimal places. Older servers
     need this to work. New can parse both 3 and 6 decimal places."""
 
@@ -117,13 +117,15 @@ def _return_with_miliseconds(func):
         res = func(*args, **kwargs)
         if isinstance(res, str) and res.find('.') != -1:
             plus_pos = res.find('+')
-            res = f"{res[:res.find('.') + 4]}{res[plus_pos:] if plus_pos != -1 else ''}"
+            res = (
+                f"{res[: res.find('.') + 4]}{res[plus_pos:] if plus_pos != -1 else ''}"
+            )
         return res
 
     return inner
 
 
-@_return_with_miliseconds
+@_return_with_milliseconds
 def datetime_to_str(date: datetime, format_str: str) -> str | None:
     """Get date string from datetime, based on `format_str` provided.
     If `date` is already a string, return it. Make the date timezone aware."""
@@ -132,7 +134,7 @@ def datetime_to_str(date: datetime, format_str: str) -> str | None:
     try:
         # We need the date to be aware, or the string won't be accepted by API
         if date.tzinfo is None:  # Localize to utc if not yet localized
-            date = date.replace(tzinfo=timezone.utc)
+            date = date.replace(tzinfo=UTC)
         return date.strftime(format_str)
 
     except (TypeError, AttributeError):
@@ -259,9 +261,10 @@ def override_datetime_format(
                     datetime_obj = str_to_datetime(obj[field], original_format)
                     obj[field] = datetime_to_str(datetime_obj, expected_format)
 
-            response.encoding, response._content = 'utf-8', json.dumps(
-                response_json
-            ).encode('utf-8')
+            response.encoding, response._content = (
+                'utf-8',
+                json.dumps(response_json).encode('utf-8'),
+            )
             return response
 
         return wrapped

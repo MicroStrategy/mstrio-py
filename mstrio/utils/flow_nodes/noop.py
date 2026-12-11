@@ -8,7 +8,7 @@ class NoopNode(BaseNode):
     runtime_handler_name = "_run_noop_node"
     runtime_source_text = r"""
 def _run_noop_node(graph, node, state):
-    return node["next"]
+    return node["next"], True
 """
 
     @classmethod

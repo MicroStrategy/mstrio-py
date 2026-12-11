@@ -204,6 +204,21 @@ OWNER_ID = $owner_id
 # Change name and owner of a subscription
 CACHE_UPDATE_SUB.alter(name=CACHE_SUBSCRIPTION_NEW_NAME, owner_id=OWNER_ID)
 
+# Define variables which can be later used in a script
+CUBE_CACHE_SUBSCRIPTION_NAME = $cube_cache_subscription_name
+OLAP_CUBE_ID = $olap_cube_id
+
+# Create a cache update subscription for an in-memory OLAP (Intelligent) cube
+# (I-Server 11.6.0900 or newer); personalization defaults to HTML format
+CUBE_CACHE_UPDATE_SUB = CacheUpdateSubscription.create(
+    connection=CONN,
+    project_name=PROJECT_NAME,
+    name=CUBE_CACHE_SUBSCRIPTION_NAME,
+    contents=Content(id=OLAP_CUBE_ID, type=Content.Type.CUBE),
+    schedules=[SCHEDULE_ID],
+    recipients=[RECIPIENT_ID_3],
+)
+
 # List a particular subscription type, for example Cache Update
 CACHE_UPDATE_SUBS = [
     sub for sub in list_subscriptions(CONN, project_name=PROJECT_NAME)
@@ -218,7 +233,9 @@ all_subs = sub_mngr.list_subscriptions()
 
 # Execute/delete subscriptions by passing theirs ids or Subscription objects
 sub_mngr.execute([EMAIL_SUB.id])
-sub_mngr.delete([EMAIL_SUB, FTP_SUB, FILE_SUB, CACHE_UPDATE_SUB], force=True)
+sub_mngr.delete(
+    [EMAIL_SUB, FTP_SUB, FILE_SUB, CACHE_UPDATE_SUB, CUBE_CACHE_UPDATE_SUB], force=True
+)
 
 # List available recipients of the subscription for the given content (default
 # delivery type is an email)

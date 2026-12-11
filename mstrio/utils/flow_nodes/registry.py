@@ -5,6 +5,7 @@ from typing import Any
 from .base import BaseNode, InvalidInput
 from .decision import DecisionNode
 from .exit import ExitNode
+from .loop import LoopNode
 from .noop import NoopNode
 from .parallel import ParallelNode
 from .ref import RefNode
@@ -19,6 +20,7 @@ _BUILTIN_NODE_SPECS = (
     DecisionNode,
     ExitNode,
     RefNode,
+    LoopNode,
 )
 
 

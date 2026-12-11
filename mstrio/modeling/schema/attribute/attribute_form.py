@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from mstrio.modeling.schema.attribute.attribute_form import AttributeForm
 
 
-class AttributeForm(Entity):  # noqa
+class AttributeForm(Entity):
     """The Attribute Form Object
 
     Args:
@@ -368,17 +368,17 @@ class AttributeForm(Entity):  # noqa
                 f"from the attribute form with id: {self.id}.",
                 ValueError,
             )
-        ex_postition = next(
+        ex_position = next(
             (i for i, ex in enumerate(self.expressions) if ex.id == fact_expression_id),
             None,
         )
-        if ex_postition is None:
+        if ex_position is None:
             exception_handler(
                 f"The form with id: {self.id}, don't use "
                 f"expression with id: {fact_expression_id}.",
                 ValueError,
             )
-        removed_ex = self.expressions.pop(ex_postition)
+        removed_ex = self.expressions.pop(ex_position)
 
         # AttributeForm can't use `lookup_table` that is not used in any of
         # its expressions.

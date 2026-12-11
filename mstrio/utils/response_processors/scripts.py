@@ -117,9 +117,9 @@ def create_script(
     Returns:
         str: ID of the newly created Script.
     """
-    assert Encoder.is_encoded(
-        encoded_code
-    ), "Provided `encoded_code` is not b64-encoded."
+    assert Encoder.is_encoded(encoded_code), (
+        "Provided `encoded_code` is not b64-encoded."
+    )
 
     _parse_variables_data_before_submit(variables)
     body = {

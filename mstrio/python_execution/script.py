@@ -118,6 +118,7 @@ class ScriptType(Enum):
 
 class ScriptUsageType(Enum):
     STANDARD = 'commandManager'
+    FLOW = 'flow'
     DATASOURCE = 'dataSource'
     TRANSACTION = 'transaction'
     # script-as-metric related types below
@@ -951,6 +952,11 @@ class Script(
             else default_value
         )
 
+    def _set_object_attributes(self, **kwargs) -> None:
+        super()._set_object_attributes(**kwargs)
+        if 'scriptContent' in kwargs or 'script_content' in kwargs:
+            self._script_content._source_script = self
+
     @overload
     def execute(
         self,
@@ -1098,7 +1104,7 @@ class Script(
             case ScriptUsageType.TRANSACTION.value:
                 return VariableTransactionScript
             # TODO: add metric type when its Feature is ready
-            case ScriptUsageType.STANDARD.value:
+            case ScriptUsageType.STANDARD.value | ScriptUsageType.FLOW.value:
                 return VariableStandardScript
             case _:
                 raise ScriptSetupError(
@@ -1563,10 +1569,7 @@ class Script(
                     "Script of type Jupyter Notebook is not supported."
                 )
             case ObjectSubTypes.FLOW_SCRIPT:
-                # TODO: temporarily treat Flow as a Standard Script until
-                # dedicated module is implemented (add integration test for
-                # supporting this when adding Flows Module)
-                return ScriptUsageType.STANDARD
+                return ScriptUsageType.FLOW
             case _:
                 raise ScriptSetupError(
                     f'Unrecognized or unsupported Script Subtype: {self.subtype}'
@@ -1589,7 +1592,7 @@ class Script(
         value = self._history_last_entry.get('executionTime')
         if not value:
             return None
-        return datetime.fromisoformat(value.replace('Z', '+00:00'))
+        return datetime.fromisoformat(value)
 
     @property
     def last_run_status(self) -> str | None:
@@ -1699,7 +1702,8 @@ class Script(
             script_type (ScriptType | str, optional): Type of the Script.
                 Defaults to ScriptType.PYTHON.
             script_usage_type (ScriptUsageType | str, optional): Usage type of
-                the Script. Defaults to ScriptUsageType.STANDARD.
+                the Script. Defaults to ScriptUsageType.STANDARD. To create a
+                Flow, use `Flow.create()` instead.
             script_result_type (ScriptResultType | str, optional): Result type
                 of the Script. Defaults to None.
             validate_code (bool, optional): Whether to validate the code
@@ -1711,6 +1715,11 @@ class Script(
             Script: Created Script class instance object.
         """
 
+        if (
+            get_enum_val(script_usage_type, ScriptUsageType)
+            == ScriptUsageType.FLOW.value
+        ):
+            raise ScriptSetupError("Use Flow.create() to create a Flow from YAML.")
         connection._validate_project_selected()
         dest_id = get_folder_id_from_params_set(
             connection,
@@ -1837,13 +1846,13 @@ class Variable(Dictable):
             # Consider value has been initialized as stringified list
             self.value = self._parse_str_as_list_or_noop(self.value)
 
-            assert prompted_non_value or isinstance(
-                self.value, list
-            ), "When Variable is set to Multiple, its Value needs to be a list."
+            assert prompted_non_value or isinstance(self.value, list), (
+                "When Variable is set to Multiple, its Value needs to be a list."
+            )
         else:
-            assert prompted_non_value or not isinstance(
-                self.value, list
-            ), "When Variable is not set to Multiple, its Value cannot be a list."
+            assert prompted_non_value or not isinstance(self.value, list), (
+                "When Variable is not set to Multiple, its Value cannot be a list."
+            )
 
         is_multiple = self.multiple is True
         is_non_multi_type = self.type in [
@@ -1915,9 +1924,8 @@ class Variable(Dictable):
                 else self.personal_default_answer
             )
 
-            if (
-                self.type != VariableType.SECRET
-                and not VariableAnswer.is_of_valid_type(self, value)
+            if self.type != VariableType.SECRET and not VariableAnswer.is_of_valid_type(
+                self, value
             ):
                 raise ScriptSetupError(
                     f"Variable '{self.name}' do not have a valid default value to "
@@ -2163,9 +2171,9 @@ class VariableStandardScript(Variable):
             "For Standard Script, variable needs to either have a value, "
             "be prompted or be a set System Prompt."
         )
-        assert (
-            not self.required or self.prompt
-        ), "For Standard Script, only prompted variables can be required"
+        assert not self.required or self.prompt, (
+            "For Standard Script, only prompted variables can be required"
+        )
 
 
 @dataclass
@@ -2255,16 +2263,16 @@ class VariableTransactionScript(Variable):
 
         if self.transaction_column:
             assert self.value is None, "Transaction variable cannot have set value"
-            assert (
-                self.multiple and self.prompt
-            ), "Transaction variable needs to be set to Multiple and Prompt"
-            assert not (
-                self.required and self.nullable
-            ), "Required variable value cannot also be Nullable"
+            assert self.multiple and self.prompt, (
+                "Transaction variable needs to be set to Multiple and Prompt"
+            )
+            assert not (self.required and self.nullable), (
+                "Required variable value cannot also be Nullable"
+            )
         else:
-            assert (
-                not self.prompt
-            ), "For Transaction Script, non-transaction variables cannot be prompted"
+            assert not self.prompt, (
+                "For Transaction Script, non-transaction variables cannot be prompted"
+            )
 
 
 # TODO: Finish and validate when the BHMO-105 Feature is released

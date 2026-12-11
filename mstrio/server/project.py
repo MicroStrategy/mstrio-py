@@ -11,10 +11,9 @@ from pandas import DataFrame, Series
 from tqdm import tqdm
 
 from mstrio import config
-from mstrio.api import administration
+from mstrio.api import administration, monitors, objects, projects
 from mstrio.api import change_journal as change_journal_api
 from mstrio.api import datasources as datasources_api
-from mstrio.api import monitors, objects, projects
 from mstrio.connection import Connection
 from mstrio.helpers import (
     IServerError,
@@ -265,6 +264,22 @@ class ProjectLock(BaseLock):
         """Fetch the lock status of the project."""
         super().fetch()
         self._source_project.lock_status = self.status
+
+
+@dataclass
+class ProjectStatusMessage(helper.Dictable):
+    """Status message displayed to the users of a project.
+
+    Attributes:
+        enabled (bool, optional): Whether the status message is displayed.
+        show_on_top (bool, optional): Whether the status message is displayed
+            at the top (True) or at the bottom (False) of the page.
+        message (str, optional): HTML content of the status message.
+    """
+
+    enabled: bool | None = None
+    show_on_top: bool | None = None
+    message: str | None = None
 
 
 class ProjectStatus(IntEnum):
@@ -569,8 +584,7 @@ class Project(Entity, DeleteMixin, ModelVldbMixin, TenantMixin):
             'Y'
             if force
             else input(
-                f"Are you sure you want to create new {project_type} "
-                f"'{name}'? [Y/N]: "
+                f"Are you sure you want to create new {project_type} '{name}'? [Y/N]: "
             )
         )
 
@@ -654,7 +668,9 @@ class Project(Entity, DeleteMixin, ModelVldbMixin, TenantMixin):
         platform_analytics_type = (
             'tenant'
             if tenant_id is not None
-            else 'global' if platform_analytics else None
+            else 'global'
+            if platform_analytics
+            else None
         )
 
         data = cls._create_project_common(
@@ -1654,6 +1670,49 @@ class Project(Entity, DeleteMixin, ModelVldbMixin, TenantMixin):
         """
         self.project_lock.unlock(lock_type=lock_type, lock_id=lock_id, force=force)
 
+    @method_version_handler('11.6.0700')
+    def get_status_message(self) -> ProjectStatusMessage:
+        """Get the status message of the project.
+
+        Returns:
+            ProjectStatusMessage: Current status message of the project.
+        """
+        return ProjectStatusMessage.from_dict(
+            projects.get_project_status_message(self.connection, self.id).json()
+        )
+
+    @method_version_handler('11.6.0700')
+    def alter_status_message(
+        self,
+        message: str | None = None,
+        enabled: bool | None = None,
+        show_on_top: bool | None = None,
+    ) -> ProjectStatusMessage:
+        """Alter the status message of the project. Only the provided values
+        are changed.
+
+        Args:
+            message (str, optional): HTML content of the status message.
+                Use an empty string to clear it.
+            enabled (bool, optional): Whether the status message is displayed.
+            show_on_top (bool, optional): Whether the status message is
+                displayed at the top (True) or at the bottom (False) of the
+                page.
+
+        Returns:
+            ProjectStatusMessage: Status message of the project after the
+                change.
+        """
+        body = ProjectStatusMessage(
+            enabled=enabled, show_on_top=show_on_top, message=message
+        ).to_dict()
+        response = projects.update_project_status_message(
+            self.connection, self.id, body
+        )
+        if config.verbose:
+            logger.info(f"Status message of project '{self.name}' was altered.")
+        return ProjectStatusMessage.from_dict(response.json())
+
     def get_status_on_node(self, node: 'str | Node') -> IdleMode:
         """Get status of the project of specific node in the connected
         Intelligence server cluster.
@@ -1729,7 +1788,7 @@ class Project(Entity, DeleteMixin, ModelVldbMixin, TenantMixin):
             logger.info(f"Found {len(items)} managed objects to check if unused.")
 
         problematic_items: list[dict] = []
-        final_items: list["Object"] = []
+        final_items: list[Object] = []
         final_len = 0  # cumulative final items length
 
         SUCCESS_MSG = (
@@ -3090,12 +3149,12 @@ class CrossDuplicationConfig(DuplicationConfig):
                 rule.to_dict() if isinstance(rule, AdminObjectRule) else rule
                 for rule in self.admin_objects_rules
             ]
-            body['export']['configurationObjects'][
-                'conflictRules'
-            ] = admin_objects_rules
-            body['import']['configurationObjects'][
-                'conflictRules'
-            ] = admin_objects_rules
+            body['export']['configurationObjects']['conflictRules'] = (
+                admin_objects_rules
+            )
+            body['import']['configurationObjects']['conflictRules'] = (
+                admin_objects_rules
+            )
 
         if self.admin_objects is not None:
             admin_object_ids = [

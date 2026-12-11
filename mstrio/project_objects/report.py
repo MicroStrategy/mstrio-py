@@ -624,8 +624,9 @@ class Report(
                     el['name']
                     for el in list(
                         filter(
-                            lambda x: x['id']
-                            not in self._cross_tab_filter['attributes'],
+                            lambda x: (
+                                x['id'] not in self._cross_tab_filter['attributes']
+                            ),
                             self.attributes,
                         )
                     )

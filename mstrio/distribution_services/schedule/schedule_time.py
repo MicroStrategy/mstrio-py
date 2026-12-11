@@ -1046,8 +1046,8 @@ class UnixTimeZone(AutoUpperName):
     """(NET) Near East Time, UTC +4"""
     PLT = auto()
     """(PLT) Pakistan/Lahore Time, UTC +5"""
-    IST = auto()  # codespell:ignore
-    """(IST) India Time, UTC +5:30"""  # codespell:ignore
+    IST = auto()
+    """(IST) India Time, UTC +5:30"""
     BST = auto()
     """(BST) Bangladesh Time, UTC +6"""
     VST = auto()

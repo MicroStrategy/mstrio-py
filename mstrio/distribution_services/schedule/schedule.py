@@ -1,5 +1,5 @@
 import logging
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import auto
 
 from mstrio import config
@@ -268,7 +268,7 @@ class Schedule(Entity, DeleteMixin, RelatedSubscriptionMixin, TenantMixin):
             If operation failed, return `False`.
         """
         stop_date = (
-            datetime.now(timezone.utc)
+            datetime.now(UTC)
             if stop_date is None
             else map_str_to_datetime('stop_date', stop_date, self._FROM_DICT_MAP)
         )
@@ -678,11 +678,11 @@ class Schedule(Entity, DeleteMixin, RelatedSubscriptionMixin, TenantMixin):
         if self.schedule_type == self.ScheduleType.EVENT_BASED and hasattr(
             self, 'time'
         ):
-            delattr(self, 'time')
+            del self.time
         elif self.schedule_type == self.ScheduleType.TIME_BASED and hasattr(
             self, 'event'
         ):
-            delattr(self, 'event')
+            del self.event
 
     def create_copy(
         self,

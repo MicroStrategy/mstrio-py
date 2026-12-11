@@ -507,8 +507,9 @@ def get_datasource_mapping(
         except LookupError:
             raise IServerError(message="Connection Mapping not found", http_code=None)
 
-        response.encoding, response._content = 'utf-8', json.dumps(mapping_data).encode(
-            'utf-8'
+        response.encoding, response._content = (
+            'utf-8',
+            json.dumps(mapping_data).encode('utf-8'),
         )
     return response
 

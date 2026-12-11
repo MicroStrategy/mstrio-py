@@ -1,6 +1,11 @@
+from copy import copy
 from typing import TYPE_CHECKING
 
 from mstrio.connection import Connection
+from mstrio.helpers import VersionException
+from mstrio.utils.enum_helper import get_enum_val
+from mstrio.utils.helper import exception_handler
+from mstrio.utils.version_helper import is_server_min_version
 
 from ..schedule import Schedule
 from .base_subscription import Subscription
@@ -9,6 +14,39 @@ from .delivery import CacheType, Delivery, LibraryCacheTypes, ShortcutCacheForma
 
 if TYPE_CHECKING:
     from mstrio.server.project import Project
+
+CUBE_CACHE_MIN_VERSION = '11.6.0900'
+
+
+def _prepare_cube_content(
+    connection: Connection, contents: Content | None
+) -> Content | None:
+    """Validate cube content and default its personalization to HTML, the only
+    format the REST API accepts for cube cache update subscriptions."""
+    if (
+        not isinstance(contents, Content)
+        or get_enum_val(contents.type, Content.Type, throw_on_unknown=False)
+        != Content.Type.CUBE.value
+    ):
+        return contents
+
+    if not is_server_min_version(connection, CUBE_CACHE_MIN_VERSION):
+        raise VersionException(
+            "Cache update subscriptions for cubes require I-Server version "
+            f"{CUBE_CACHE_MIN_VERSION} or newer."
+        )
+    if contents.refresh_condition is not None:
+        exception_handler(
+            "`refresh_condition` is not supported for cache update "
+            "subscriptions. Use `HistoryListSubscription` instead.",
+            ValueError,
+        )
+    if contents.personalization is None:
+        contents = copy(contents)
+        contents.personalization = Content.Properties(
+            format_type=Content.Properties.FormatType.HTML
+        )
+    return contents
 
 
 class CacheUpdateSubscription(Subscription):
@@ -95,7 +133,8 @@ class CacheUpdateSubscription(Subscription):
                 logged in user ID,
             schedules (str | list[str] | Schedule | list[Schedule], optional):
                 Schedules IDs or Schedule objects,
-            contents (Content, optional): The content settings.
+            contents (Content, optional): The content settings. For a cube,
+                personalization defaults to HTML format.
             recipients (list[str] | list[dict], optional): list of recipients
                 IDs or dicts,
             delivery (Delivery | dict, optional): delivery object or dict
@@ -134,8 +173,15 @@ class CacheUpdateSubscription(Subscription):
             >>>        ),
             >>>    ),
             >>>)
+
+            Cube content is supported from I-Server version 11.6.0900 for
+            in-memory OLAP (Intelligent) cubes only, in HTML format and
+            without `refresh_condition`.
+            Example:
+            >>>contents=Content(id="<olap_cube_id>", type=Content.Type.CUBE)
         """
         notification_address_id = delivery_personal_notification_address_id
+        contents = _prepare_cube_content(connection, contents)
 
         return super()._Subscription__create(
             connection=connection,
@@ -232,6 +278,7 @@ class CacheUpdateSubscription(Subscription):
                 Notification details
         """
         notification_address_id = delivery_personal_notification_address_id
+        contents = _prepare_cube_content(self.connection, contents)
 
         return super().alter(
             name=name,

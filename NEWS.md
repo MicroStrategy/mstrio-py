@@ -1,5 +1,39 @@
 # Changelog
 
+## 11.6.12.101 - 2026/12/11
+
+### New features
+
+- added `Flow` for creating, altering, executing, and deleting saved Flows,
+  `list_flows()` for listing saved objects, and `list_flow_creations()` for
+  monitoring temporary creation and content-update records
+- added `get_status_message()` and `alter_status_message()` methods to
+  `Project` class and `ProjectStatusMessage` class to manage the status
+  message of a project
+
+### Minor changes
+
+- added `strict` parameter to `import_from()` of project and server settings
+  to skip settings not supported by the target environment
+- added support for in-memory OLAP (Intelligent) cubes as content of
+  `CacheUpdateSubscription` (I-Server 11.6.0900 or newer)
+- added `project_id` parameter to bulk content cache methods, e.g.
+  `delete_caches()`
+
+### Bug fixes
+
+- fixed importing settings from CSV files exported from Workstation
+- fixed CSV imports of users, translations and license contact information
+  converting text values to numbers or booleans
+- fixed filtering by negated boolean text, e.g. `enabled='!true'`
+- fixed `delete_all_caches()` hanging or being slow for many content caches
+- fixed listing `docreport` content caches
+
+### Removed
+
+- removed support for Python 3.10, which reached its end of life. Python 3.11
+  is now the minimum supported version
+
 ## 11.6.11.101 - 2026/11/13
 
 ### New features
@@ -73,7 +107,6 @@
 - added class `WebPreferences` to `mstrio.server` with `fetch()`, `list()`, `list_groups()`, `get()`, `get_group()`, `alter()`, `reset()`, and `reset_all()` methods for managing Strategy web preferences per user, user+project, and project-default scopes
 - added `task` module under `mstrio.python_execution.task` for administration of Python Scripts scheduling via `Task` class (including methods for creating, altering and deleting) and `list_tasks` function
 - added `MDXCatalogCube` class and `list_mdx_catalog_cubes` function for listing, initializing, and retargeting imported MDX catalog cubes
-
 ### Minor changes
 
 - enhanced error handling and improved logged suggestions (to be more actionable) for connectivity issues via mstrio-py to Library REST / I-Server when encountered within Server-Side Execution architecture

@@ -1,17 +1,13 @@
 """Compilation of validated Flow steps into a normalized graph."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
 from .flow_nodes.base import AnyEntry, EntrySteps, InvalidInput
 from .flow_nodes.registry import get_node_spec
-
-
-class FlowVariableExpression:
-    """Deferred expression for a Flow variable in generated source."""
-
-    def __init__(self, name: str):
-        self.name = name
+from .flow_references import FlowVariableExpression  # noqa: F401
+from .flow_references import compile_reference as compile_flow_reference
 
 
 @dataclass(frozen=True)
@@ -234,8 +230,7 @@ class NormalizedGraph:
 
         if set(child_scope_owners) != scope_ids - {self.root_scope}:
             raise InvalidInput(
-                "Every nested execution scope must be owned by exactly one "
-                "Flow node."
+                "Every nested execution scope must be owned by exactly one Flow node."
             )
         parent_scopes = {
             child_scope_id: node_by_id[owner[0]].scope_id
@@ -271,6 +266,7 @@ class FlowCompiler:
         self._node_scopes: dict[int, int] = {}
         self._global_unique_ids: dict[str, list[int]] = {}
         self._explicit_step_ids = self._collect_explicit_step_ids(steps)
+        self._loop_bindings: list[tuple[str, str]] = []
 
     def compile(self) -> AnyEntry:
         root_scope = self._collect_scope(self.steps)
@@ -278,6 +274,7 @@ class FlowCompiler:
             self._connect_list(scope["_root_list"], None)
         self._resolve_references()
         self._validate_cycles()
+        self._validate_unlimited_retries()
 
         graph = NormalizedGraph.from_working_data(
             root_scope,
@@ -344,9 +341,10 @@ class FlowCompiler:
                         f"Node type '{node_spec.type_name}' reuses child-scope "
                         f"name '{descriptor.name}' in its payload."
                     )
-                child_scope_ids.setdefault(descriptor.name, []).append(
-                    self._collect_scope(child_steps)
-                )
+                with self._child_scope_context(step, descriptor):
+                    child_scope_ids.setdefault(descriptor.name, []).append(
+                        self._collect_scope(child_steps)
+                    )
             node.update(child_scope_ids)
         return {"nodes": node_ids}
 
@@ -359,18 +357,48 @@ class FlowCompiler:
             candidate += "_"
         return candidate
 
-    @staticmethod
-    def compile_reference(reference: str) -> tuple[Any, ...]:
-        source, output = reference.split(".", 1)
-        if source == "flow_var":
-            return ("flow_var", FlowVariableExpression(output))
-        return ("step", source, output)
+    def compile_reference(self, reference: str) -> tuple[Any, ...]:
+        return compile_flow_reference(reference, self)
+
+    def is_loop_field_available(self, loop_id: str, field: str) -> bool:
+        from .flow_references import LOOP_FIELDS_BY_MODE
+
+        for active_id, mode in reversed(self._loop_bindings):
+            if active_id != loop_id:
+                continue
+            return field in LOOP_FIELDS_BY_MODE.get(mode, ())
+        return False
+
+    @contextmanager
+    def _child_scope_context(self, step: AnyEntry, descriptor):
+        if descriptor.scope_kind != "loop_body" or step.get("type") != "loop":
+            yield
+            return
+        loop_id = step["unique_id"]
+        mode = step["mode"]
+        if any(active_id == loop_id for active_id, _ in self._loop_bindings):
+            raise InvalidInput(
+                f"Loop unique_id '{loop_id}' is already active in this scope."
+            )
+        self._loop_bindings.append((loop_id, mode))
+        try:
+            yield
+        finally:
+            self._loop_bindings.pop()
+
+    def compile_loop_value(self, value: Any) -> Any:
+        if isinstance(value, str):
+            return ("reference", self.compile_reference(value))
+        return value
 
     def compile_variable(self, value: Any) -> tuple[Any, ...]:
         if isinstance(value, str):
             if value == "default":
                 return ("default",)
             return self.compile_reference(value)
+
+        if "value" in value:
+            return ("literal", value["value"])
 
         source = self.compile_reference(value["source"])
         fallback = self.compile_fallback(value.get("fallback", "default"))
@@ -471,14 +499,38 @@ class FlowCompiler:
                     for node_id in component
                     for target in _node_targets(self.nodes[node_id])
                 )
-                if is_cycle and not any(
-                    self.nodes[node_id]["kind"] in ("script", "sleep", "parallel")
-                    for node_id in component
-                ):
+                if is_cycle and not any(self._yields(node_id) for node_id in component):
                     raise InvalidInput(
                         "Flow contains a cyclic component with no script, "
-                        "sleep, or parallel step."
+                        "sleep, parallel, or loop step."
                     )
+
+    def _validate_unlimited_retries(self) -> None:
+        for node_id, node in enumerate(self.nodes):
+            if (
+                node["kind"] == "loop"
+                and node["mode"] == "retry"
+                and "max_retries" not in node
+                and not self._yields(node_id)
+            ):
+                raise InvalidInput(
+                    f"Loop '{node['unique_id']}' retries without a limit, so it "
+                    "needs a script, sleep, or parallel step, or a retry delay."
+                )
+
+    def _yields(self, node_id: int) -> bool:
+        node = self.nodes[node_id]
+        if node["kind"] in ("script", "sleep", "parallel"):
+            return True
+        if node["kind"] != "loop":
+            return False
+        # A loop yields only through a retry delay or the steps it runs.
+        return bool(node.get("retry_delay_seconds")) or any(
+            self._yields(child_id)
+            for descriptor in get_node_spec("loop").control_flow.child_scopes
+            for scope_id in node[descriptor.name]
+            for child_id in self.scopes[scope_id]["_nodes"]
+        )
 
 
 def _node_targets(node: AnyEntry) -> list[int]:

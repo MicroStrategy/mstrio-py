@@ -1,7 +1,7 @@
 import csv
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime
 from enum import auto
 from time import sleep
@@ -20,6 +20,7 @@ from mstrio.utils.helper import (
     IServerError,
     camel_to_snake,
     key_fn_for_sort_object_properties,
+    parse_text_fields,
 )
 from mstrio.utils.version_helper import class_version_handler
 
@@ -563,9 +564,9 @@ class License(Dictable):
                 operations_list, installer_contact, 'installer'
             )
         else:
-            operations_list[0]['value']['contact']['customer'][
-                'company'
-            ] = 'MicroStrategy'
+            operations_list[0]['value']['contact']['customer']['company'] = (
+                'MicroStrategy'
+            )
         license_api.update_license_activation(
             self._connection, self._node_name, operations_list
         )
@@ -1020,13 +1021,11 @@ class License(Dictable):
                 with open(file_path, newline='') as f:
                     reader = csv.DictReader(f)
                     data = next(reader)
-                    for key, value in data.items():
-                        if isinstance(value, str) and value.lower() in [
-                            'true',
-                            'false',
-                        ]:
-                            data[key] = value.lower() == 'true'
-                    return data
+                    annotations = {
+                        humps.camelize(field.name): field.type
+                        for field in fields(ContactInformation)
+                    }
+                    return parse_text_fields(data, annotations)
             raise ValueError(
                 f"Unsupported file extension: {file_ext}. Use .json or .csv files."
             )

@@ -273,7 +273,7 @@ def list_jobs(
     limit: int | None = None,
     **filters,
 ) -> list["Job"] | list[dict]:
-    """List jobs objects or job dictionaires.
+    """List jobs objects or job dictionaries.
     Args:
         connection(object): Strategy connection object returned by
             `connection.Connection()`
@@ -650,7 +650,7 @@ class Job(EntityBase):
         object_name: Name of object
         object_type: Type of object
         parent_id: Parent ID
-        childs_ids: Array of children IDs
+        child_ids: Array of children IDs
         subscription_recipient: Subscription recipient of the job
         subscription_type: Subscription delivery type of the job
         processing_unit_priority: Job Processing Unit Priority

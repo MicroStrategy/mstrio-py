@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa
 from .object import Object, bulk_delete_objects, list_objects
 from .predefined_folders import PredefinedFolders
 

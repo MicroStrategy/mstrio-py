@@ -1,3 +1,5 @@
+from typing import Any
+
 from mstrio.utils import helper
 
 
@@ -25,6 +27,9 @@ class SettingValue:
     It represents single setting configuration.
     """
 
+    # type of a single value; `type` is `list` for multi-select settings
+    item_type: type = str
+
     def __init__(self, config: dict):
         self.value = None
         self.name = config.get('name')
@@ -34,20 +39,19 @@ class SettingValue:
         self.options = config.get('options', [])
         self.relationship = config.get('relationship')
         self._modified = False
+        self.type = list if self.multi_select else self.item_type
 
     def __repr__(self):
         return str(self._get_value())
 
     def __setattr__(self, name, value):
         """Setattr that allows setting valid name values defined in options."""
-        # if setting the value of setting and options are defined
-        # and value is str (option name)
-        value_is_option_name = isinstance(value, str) and value
-        setting_val_with_options = name == 'value' and getattr(self, 'options', None)
-        if setting_val_with_options and value_is_option_name:
-            option_found = helper.filter_list_of_dicts(self.options, name=value)
-            if option_found:
-                value = option_found[0]['value']
+        if name == 'value' and getattr(self, 'options', None):
+            by_name = {option['name']: option['value'] for option in self.options}
+            if isinstance(value, list):
+                value = [by_name.get(v, v) if isinstance(v, str) else v for v in value]
+            elif isinstance(value, str):
+                value = by_name.get(value, value)
         if name == 'value':
             old_value = getattr(self, 'value', None)
             if old_value is not None:
@@ -67,6 +71,42 @@ class SettingValue:
     def _get_value(self):
         return self.value
 
+    def parse_text(self, text: str) -> Any:
+        """Convert a text representation of the setting value (e.g. a CSV
+        cell) to a value of the setting type.
+
+        Multi-select values may be a Python list literal or comma-separated
+        items. Text that cannot be converted, e.g. an option name, is returned
+        unchanged, so that it is handled by the setting validation.
+
+        Args:
+            text (str): text representation of the setting value
+
+        Returns:
+            Converted value.
+        """
+        try:
+            value = helper.parse_text_value(text, self.type)
+        except (ValueError, TypeError, SyntaxError):
+            value = text
+        if value is None:
+            return text
+        # option values written as text, e.g. 'false' for a `False` option
+        by_text = {
+            str(option['value']).lower(): option['value']
+            for option in self.options
+            if not isinstance(option['value'], str)
+        }
+
+        def typed(item):
+            if isinstance(item, str):
+                return by_text.get(item.strip().lower(), item)
+            return item
+
+        if isinstance(value, list):
+            return [typed(item) for item in value]
+        return typed(value)
+
     @property
     def info(self):
         return self.__dict__
@@ -82,7 +122,7 @@ class EnumSetting(SettingValue):
     def __init__(self, config: dict):
         super().__init__(config)
         config_name = config.get('name')
-        if config_name in self._DYNAMICALLY_ADDED_OPTIONS:  # noqa: SIM401
+        if config_name in self._DYNAMICALLY_ADDED_OPTIONS:
             self.type = self._DYNAMICALLY_ADDED_OPTIONS[config_name]
         else:
             self.type = list if self.multi_select else type(self.options[0]['value'])
@@ -109,17 +149,16 @@ class EnumSetting(SettingValue):
 class BoolSetting(SettingValue):
     """Representation of a Boolean setting type."""
 
-    def __init__(self, config: dict):
-        super().__init__(config)
-        self.type = list if self.multi_select else bool
+    item_type = bool
 
 
 class NumberSetting(SettingValue):
     """Representation of a Number setting type."""
 
+    item_type = int
+
     def __init__(self, config: dict):
         super().__init__(config)
-        self.type = list if self.multi_select else int
         self.max_value = config.get('max_value')
         self.min_value = config.get('min_value')
         self.unit = config.get('unit')
@@ -140,10 +179,6 @@ class NumberSetting(SettingValue):
 class StringSetting(SettingValue):
     """Representation of a String setting type."""
 
-    def __init__(self, config: dict):
-        super().__init__(config)
-        self.type = list if self.multi_select else str
-
     def _validate_value(self, value, exception=True):
         return helper.validate_param_value(
             self.name, value, self.type, exception=exception
@@ -152,10 +187,6 @@ class StringSetting(SettingValue):
 
 class TimeSetting(SettingValue):
     """Representation of a Time setting type."""
-
-    def __init__(self, config: dict):
-        super().__init__(config)
-        self.type = list if self.multi_select else str
 
     def _validate_value(self, value, exception=True):
         regex = r"^[1-2][0-9](:[0-5][0-9]){1,2}$"
@@ -171,10 +202,6 @@ class TimeSetting(SettingValue):
 
 class EmailSetting(SettingValue):
     """Representation of a Email setting type."""
-
-    def __init__(self, config: dict):
-        super().__init__(config)
-        self.type = list if self.multi_select else str
 
     def _validate_value(self, value, exception=True):
         regex = r"[^@]+@[^@]+\.[^@]+"

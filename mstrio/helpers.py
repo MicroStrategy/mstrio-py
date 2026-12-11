@@ -11,7 +11,8 @@ class NotSupportedError(Exception):
 
 
 class IServerError(IOError):
-    def __init__(self, message, http_code):
+    # B042: passing http_code to OSError would turn str(exc) into "[Errno ...]"
+    def __init__(self, message, http_code):  # noqa: B042
         super().__init__(message)
         self.http_code = http_code
 
@@ -152,7 +153,7 @@ def is_valid_datetime(date_value: t.Any) -> bool:
 
     try:
         date_value: str = str(date_value)
-        datetime.fromisoformat(date_value.replace('Z', '+00:00'))
+        datetime.fromisoformat(date_value)
     except ValueError:
         return False
     return True

@@ -20,7 +20,10 @@ from .flow_emitter import emit_flow_code as _emit_flow_code
 from .flow_graph import compile_flow_graph as _compile_flow_graph
 from .flow_nodes.base import AnyEntry as _AnyEntry
 from .flow_nodes.base import InvalidInput as _InvalidInput
-from .flow_validation import EXECUTION_POLICY_VERSION, _normalize_script_objects
+from .flow_validation import (
+    EXECUTION_POLICY_VERSION,
+    _normalize_script_objects,
+)
 from .flow_validation import (
     validate_input_yaml_structure as _validate_input_yaml_structure,
 )
